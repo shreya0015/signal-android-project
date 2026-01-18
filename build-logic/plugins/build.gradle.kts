@@ -10,11 +10,9 @@ java {
 }
 
 kotlin {
-  jvmToolchain {
-    languageVersion.set(JavaLanguageVersion.of(libs.versions.kotlinJvmTarget.get()))
-  }
   compilerOptions {
     suppressWarnings = true
+    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(libs.versions.kotlinJvmTarget.get()))
   }
 }
 
