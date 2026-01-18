@@ -7,16 +7,26 @@ stages:
 variables:
   GRADLE_OPTS: "-Dorg.gradle.daemon=false"
   ANDROID_SDK_ROOT: "/sdk"
+  PATH: "$PATH:/sdk/platform-tools:/sdk/cmdline-tools/latest/bin"
 
 before_script:
   - apt-get update
   - apt-get install -y wget unzip
+
+  # Download command line tools
   - wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
   - unzip cmdline-tools.zip
   - mkdir -p $ANDROID_SDK_ROOT/cmdline-tools
   - mv cmdline-tools $ANDROID_SDK_ROOT/cmdline-tools/latest
-  - yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses
-  - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+  # Accept licenses NON-interactively
+  - yes | sdkmanager --sdk_root=${ANDROID_SDK_ROOT} --licenses
+
+  # Install ONLY required SDK packages (no previews)
+  - sdkmanager --sdk_root=${ANDROID_SDK_ROOT} \
+      "platform-tools" \
+      "platforms;android-34" \
+      "build-tools;34.0.0"
 
 build:
   stage: build
