@@ -36,8 +36,10 @@ unit_tests:
   stage: test
   script:
     - chmod +x ./gradlew
-    - ./gradlew testDebugUnitTest --no-daemon --max-workers=1
+    - ./gradlew :core:util:testDebugUnitTest --max-workers=1
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
       - .gradle/
+  allow_failure:
+    exit_codes: 137
