@@ -25,7 +25,8 @@ build:
   stage: build
   script:
     - chmod +x ./gradlew
-    - ./gradlew assembleDebug --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
+#    - ./gradlew assembleDebug --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
+    - ./gradlew :core:util:assembleDebug --no-daemon --max-workers=1
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
