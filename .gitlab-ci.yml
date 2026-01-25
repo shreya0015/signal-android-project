@@ -5,7 +5,7 @@ stages:
   - test
 
 variables:
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx2g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError'"
   ANDROID_SDK_ROOT: "/sdk"
 
 before_script:
@@ -23,10 +23,18 @@ build:
   stage: build
   script:
     - chmod +x ./gradlew
-    - ./gradlew assembleDebug
+    - ./gradlew assembleDebug --no-daemon --max-workers=2
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - .gradle/
 
 unit_tests:
   stage: test
   script:
     - chmod +x ./gradlew
-    - ./gradlew testDebugUnitTest
+    - ./gradlew testDebugUnitTest --no-daemon --max-workers=2
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - .gradle/
