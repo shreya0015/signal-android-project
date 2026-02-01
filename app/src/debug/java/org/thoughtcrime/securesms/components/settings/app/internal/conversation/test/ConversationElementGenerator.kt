@@ -122,6 +122,7 @@ class ConversationElementGenerator {
       0,
       false,
       0,
+      false,
       null
     )
 

@@ -107,6 +107,7 @@ import org.signal.core.util.ThreadUtil
 import org.signal.core.util.concurrent.LifecycleDisposable
 import org.signal.core.util.concurrent.ListenableFuture
 import org.signal.core.util.concurrent.addTo
+import org.signal.core.util.concurrent.SignalExecutors
 import org.signal.core.util.dp
 import org.signal.core.util.logging.Log
 import org.signal.core.util.orNull
@@ -230,6 +231,7 @@ import org.thoughtcrime.securesms.conversation.v2.items.InteractiveConversationE
 import org.thoughtcrime.securesms.conversation.v2.keyboard.AttachmentKeyboardFragment
 import org.thoughtcrime.securesms.database.AttachmentTable
 import org.thoughtcrime.securesms.database.DraftTable
+import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.IdentityRecord
 import org.thoughtcrime.securesms.database.model.InMemoryMessageRecord
 import org.thoughtcrime.securesms.database.model.Mention
@@ -1717,6 +1719,26 @@ class ConversationFragment :
     }
   }
 
+  private fun handleStarred(messageRecord: MessageRecord, isStarred: Boolean) {
+    // We hide the reaction overlay first
+    reactionDelegate.hide()
+
+    val position = (0 until adapter.itemCount).indexOfFirst {
+      adapter.getConversationMessage(it)?.messageRecord?.id == messageRecord.id
+    }
+
+    // Perform the database update on a background thread
+    SignalExecutors.BOUNDED.execute {
+      SignalDatabase.messages.setStarred(messageRecord.id, isStarred)
+      if (position != -1) {
+        ThreadUtil.runOnMain {
+          // Use PAYLOAD_SELECTED to trigger the starred refresh logic
+          adapter.notifyItemChanged(position)
+        }
+      }
+    }
+  }
+
   private fun showPinForDialog(conversationMessage: ConversationMessage) {
     val threadRecipient = viewModel.recipientSnapshot ?: return
     var selection = 1
@@ -2518,6 +2540,11 @@ class ConversationFragment :
     selectedConversationModel: SelectedConversationModel,
     onHideListener: OnHideListener
   ) {
+    val messageRecord = conversationMessage.messageRecord
+    if (messageRecord == null) {
+      Log.w(TAG, "Attempted to show reaction overlay for null message record")
+      return
+    }
     reactionDelegate.setOnActionSelectedListener(onActionSelectedListener)
     reactionDelegate.setOnHideListener(onHideListener)
     reactionDelegate.show(requireActivity(), viewModel.recipientSnapshot!!, conversationMessage, conversationGroupViewModel.isNonAdminInAnnouncementGroup(), selectedConversationModel, conversationGroupViewModel.canEditGroupInfo())
@@ -4077,6 +4104,9 @@ class ConversationFragment :
         ConversationReactionOverlay.Action.END_POLL -> handleEndPoll(conversationMessage.messageRecord.getPoll()?.id)
         ConversationReactionOverlay.Action.PIN_MESSAGE -> handlePinMessage(conversationMessage)
         ConversationReactionOverlay.Action.UNPIN_MESSAGE -> handleUnpinMessage(conversationMessage.messageRecord.id)
+        ConversationReactionOverlay.Action.STAR_MESSAGE -> handleStarred(conversationMessage.messageRecord, true)
+        ConversationReactionOverlay.Action.UNSTAR_MESSAGE -> handleStarred(conversationMessage.messageRecord, false)
+
       }
     }
   }

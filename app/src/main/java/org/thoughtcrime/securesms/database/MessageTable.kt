@@ -223,6 +223,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     const val PINNED_UNTIL = "pinned_until"
     const val PINNING_MESSAGE_ID = "pinning_message_id"
     const val PINNED_AT = "pinned_at"
+    const val STARRED = "starred"
 
     const val QUOTE_NOT_PRESENT_ID = 0L
     const val QUOTE_TARGET_MISSING_ID = -1L
@@ -292,7 +293,8 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
         $VOTES_LAST_SEEN INTEGER DEFAULT 0,
         $PINNED_UNTIL INTEGER DEFAULT 0,
         $PINNING_MESSAGE_ID INTEGER DEFAULT 0,
-        $PINNED_AT INTEGER DEFAULT 0
+        $PINNED_AT INTEGER DEFAULT 0,
+        $STARRED INTEGER DEFAULT 0
       )
     """
 
@@ -381,7 +383,8 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       MESSAGE_EXTRAS,
       VOTES_UNREAD,
       VOTES_LAST_SEEN,
-      PINNED_UNTIL
+      PINNED_UNTIL,
+      STARRED
     )
 
     private val MMS_PROJECTION: Array<String> = MMS_PROJECTION_BASE + "NULL AS ${AttachmentTable.ATTACHMENT_JSON_ALIAS}"
@@ -797,6 +800,19 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     } else {
       results[0]
     }
+  }
+
+  fun setStarred(messageId: Long, isStarred: Boolean) {
+    val values = ContentValues().apply {
+      put(STARRED, if (isStarred) 1 else 0)
+    }
+    databaseHelper.signalWritableDatabase.update(TABLE_NAME, values, "$ID = ?", arrayOf(messageId.toString()))
+    val id = org.thoughtcrime.securesms.database.model.MessageId(messageId)
+    val threadId = getThreadIdForMessage(messageId)
+    // This is the most important part: it triggers the UI to refresh
+    // and show the star icon you added to the footer.
+    AppDependencies.databaseObserver.notifyMessageUpdateObservers(id)
+    AppDependencies.databaseObserver.notifyConversationListeners(threadId)
   }
 
   fun setIncomingMessagesViewed(messageIds: List<Long>): List<MarkedMessageInfo> {
@@ -6265,6 +6281,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       val editCount = cursor.requireInt(REVISION_NUMBER)
       val isRead = cursor.requireBoolean(READ)
       val pinnedUntil = cursor.requireLong(PINNED_UNTIL)
+      val starred = cursor.requireBoolean(STARRED)
       val messageExtraBytes = cursor.requireBlob(MESSAGE_EXTRAS)
       val messageExtras = messageExtraBytes?.let { MessageExtras.ADAPTER.decode(it) }
 
@@ -6360,6 +6377,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
         editCount,
         isRead,
         pinnedUntil,
+        starred,
         messageExtras
       )
     }

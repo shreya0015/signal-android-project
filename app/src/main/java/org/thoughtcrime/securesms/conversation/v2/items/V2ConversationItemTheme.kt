@@ -35,6 +35,10 @@ class V2ConversationItemTheme(
   fun getFooterForegroundColor(
     conversationMessage: ConversationMessage
   ): Int {
+    if (conversationMessage.messageRecord.isStarred) {
+      return Color.WHITE
+    }
+
     if (conversationMessage.messageRecord.isThumbnailAtBottomOfBubble(context)) {
       return ContextCompat.getColor(context, R.color.signal_colorOnCustom)
     }
@@ -54,6 +58,10 @@ class V2ConversationItemTheme(
   fun getBodyTextColor(
     conversationMessage: ConversationMessage
   ): Int {
+    if (conversationMessage.messageRecord.isStarred) {
+      return Color.WHITE
+    }
+
     return getColor(
       conversationMessage,
       conversationContext.getColorizer()::getOutgoingBodyTextColor,
@@ -65,6 +73,10 @@ class V2ConversationItemTheme(
   fun getBodyBubbleColor(
     conversationMessage: ConversationMessage
   ): Int {
+    if (conversationMessage.messageRecord.isStarred) {
+      return Color.RED
+    }
+
     if (conversationMessage.messageRecord.hasNoBubble(context)) {
       return Color.TRANSPARENT
     }
@@ -76,6 +88,10 @@ class V2ConversationItemTheme(
   fun getFooterBubbleColor(
     conversationMessage: ConversationMessage
   ): Int {
+    if (conversationMessage.messageRecord.isStarred) {
+      return Color.RED
+    }
+
     return if (conversationMessage.messageRecord.isOutgoing) {
       Color.TRANSPARENT
     } else {

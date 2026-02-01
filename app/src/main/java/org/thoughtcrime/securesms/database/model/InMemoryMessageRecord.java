@@ -60,6 +60,7 @@ public class InMemoryMessageRecord extends MessageRecord {
           null,
           0,
           0,
+          false,
           null);
   }
 

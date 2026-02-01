@@ -413,6 +413,7 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
     setMediaAttributes(messageRecord, previousMessageRecord, nextMessageRecord, groupThread, hasWallpaper, isMessageRequestAccepted, allowedToPlayInline);
     setBodyText(messageRecord, searchQuery, isMessageRequestAccepted);
     setBubbleState(messageRecord, messageRecord.getFromRecipient(), hasWallpaper, colorizer);
+    setStarred(messageRecord, messageRecord.getFromRecipient());
     setInteractionState(conversationMessage, pulse);
     setStatusIcons(messageRecord, hasWallpaper);
     setContactPhoto(author.get());
@@ -538,6 +539,10 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
 
   @Override
   protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+    if (messageRecord == null) {
+      super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+      return;
+    }
     super.onMeasure(widthMeasureSpec, heightMeasureSpec);
 
     if (isInEditMode()) {
@@ -875,17 +880,57 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
     return conversationMessage.getMessageRecord().isOutgoing();
   }
 
-  /// MessageRecord Attribute Parsers
 
+
+  /// MessageRecord Attribute Parsers
+  public void setStarred(MessageRecord messageRecord, Recipient recipient){
+    if (messageRecord.isStarred()) {
+      // Apply the Starred visual (Red/Gold)
+      bodyBubble.getBackground().setColorFilter(new android.graphics.PorterDuffColorFilter(
+          android.graphics.Color.RED,
+          android.graphics.PorterDuff.Mode.SRC_IN
+      ));
+    } else {
+      // CRITICAL: Clear the filter so normal messages don't stay red!
+      bodyBubble.getBackground().clearColorFilter();
+
+      // Re-apply standard Signal coloring logic so it doesn't look "empty"
+      if (messageRecord.isOutgoing()) {
+        bodyBubble.getBackground().setColorFilter(recipient.getChatColors().getChatBubbleColorFilter());
+      } else {
+        bodyBubble.getBackground().setColorFilter(getDefaultBubbleColor(hasWallpaper), PorterDuff.Mode.SRC_IN);
+      }
+    }
+  }
   private void setBubbleState(MessageRecord messageRecord, @NonNull Recipient recipient, boolean hasWallpaper, @NonNull Colorizer colorizer) {
     this.hasWallpaper = hasWallpaper;
 
     ViewUtil.updateLayoutParams(bodyBubble, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+    if (messageRecord.isStarred()) {
+      bodyBubble.getBackground().setColorFilter(new android.graphics.PorterDuffColorFilter(
+          android.graphics.Color.RED,
+          android.graphics.PorterDuff.Mode.SRC_IN
+      ));
+
+      // Set text colors for high contrast against red background
+      int textColor = android.graphics.Color.WHITE;
+      bodyText.setTextColor(textColor);
+      bodyText.setLinkTextColor(textColor);
+      footer.setTextColor(textColor);
+      footer.setIconColor(textColor);
+
+      // Return early so the Chat Color logic below doesn't overwrite the filter
+      return;
+    }
+
+    bodyBubble.getBackground().clearColorFilter();
+
     bodyText.setTextColor(colorizer.getIncomingBodyTextColor(context, hasWallpaper));
     bodyText.setLinkTextColor(colorizer.getIncomingBodyTextColor(context, hasWallpaper));
 
     if (messageRecord.isOutgoing() && !messageRecord.isRemoteDelete()) {
       bodyBubble.getBackground().setColorFilter(recipient.getChatColors().getChatBubbleColorFilter());
+//      bodyBubble.getBackground().setColorFilter(new android.graphics.PorterDuffColorFilter(android.graphics.Color.RED, android.graphics.PorterDuff.Mode.SRC_IN));
       bodyText.setTextColor(colorizer.getOutgoingBodyTextColor(context));
       bodyText.setLinkTextColor(colorizer.getOutgoingBodyTextColor(context));
       footer.setTextColor(colorizer.getOutgoingFooterTextColor(context));
@@ -932,6 +977,11 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
     } else {
       replyIcon.setBackground(null);
     }
+
+    // THIS WILL FORCE THE BUBBLE TO BE A RED SQUARE
+// Use this to prove the code is being hit
+//    this.bodyBubble.setBackground(new android.graphics.drawable.ColorDrawable(android.graphics.Color.RED));
+//    bodyBubble.getBackground().setColorFilter(new android.graphics.PorterDuffColorFilter(android.graphics.Color.RED, android.graphics.PorterDuff.Mode.SRC_IN));
   }
 
   private void setAudioViewTint(MessageRecord messageRecord) {
@@ -1050,6 +1100,9 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
   }
 
   private boolean hasQuote(MessageRecord messageRecord) {
+    if (messageRecord == null) {
+      return false;
+    }
     return MessageRecordUtil.hasQuote(messageRecord);
   }
 
