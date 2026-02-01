@@ -4499,7 +4499,9 @@
     <string name="conversation_selection__menu_pin_message">Pin</string>
     <!-- Button to unpin a message -->
     <string name="conversation_selection__menu_unpin_message">Unpin</string>
-
+    <!-- Buttons to star and unstar a message -->
+    <string name="conversation_selection__menu_star">Star</string>
+    <string name="conversation_selection__menu_unstar">Unstar</string>
     <!-- conversation_expiring_on -->
 
     <!-- conversation_insecure -->

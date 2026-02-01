@@ -250,6 +250,11 @@ open class V2ConversationItemTextOnlyViewHolder<Model : MappingModel<Model>>(
       hasProcessedSupportedPayload = true
     }
 
+    if (ConversationAdapterBridge.PAYLOAD_SELECTED in payload) {
+      presentColors()
+      hasProcessedSupportedPayload = true
+    }
+
     if (hasProcessedSupportedPayload) {
       return
     }
@@ -266,22 +271,32 @@ open class V2ConversationItemTextOnlyViewHolder<Model : MappingModel<Model>>(
     presentSenderNameColor()
     presentSenderNameBackground()
     presentReactions()
-
-    bodyBubbleDrawable.setCorners(shapeDelegate.cornersLTR)
-    if (binding.body.isJumbomoji) {
-      bodyBubbleDrawable.setLocalChatColors(transparentChatColors)
-    } else if (binding.isIncoming) {
-      bodyBubbleDrawable.setLocalChatColors(ChatColors.forColor(ChatColors.Id.NotSet, themeDelegate.getBodyBubbleColor(conversationMessage)))
-    } else {
-      bodyBubbleDrawable.clearLocalChatColors()
-    }
-
-    binding.reply.setBackgroundColor(themeDelegate.getReplyIconBackgroundColor())
+    presentColors()
 
     itemView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
       topMargin = shape.topPadding.toInt()
       bottomMargin = shape.bottomPadding.toInt()
     }
+  }
+
+  private fun presentColors() {
+    bodyBubbleDrawable.setCorners(shapeDelegate.cornersLTR)
+    if (binding.body.isJumbomoji) {
+      bodyBubbleDrawable.setLocalChatColors(transparentChatColors)
+    } else if (binding.isIncoming || conversationMessage.messageRecord.isStarred) {
+      bodyBubbleDrawable.setLocalChatColors(ChatColors.forColor(ChatColors.Id.NotSet, themeDelegate.getBodyBubbleColor(conversationMessage)))
+    } else {
+      bodyBubbleDrawable.clearLocalChatColors()
+    }
+
+    binding.body.setTextColor(themeDelegate.getBodyTextColor(conversationMessage))
+    binding.body.setLinkTextColor(themeDelegate.getBodyTextColor(conversationMessage))
+    binding.footerDate.setTextColor(themeDelegate.getFooterForegroundColor(conversationMessage))
+    binding.deliveryStatus?.setTint(themeDelegate.getFooterForegroundColor(conversationMessage))
+    binding.footerExpiry.setColorFilter(themeDelegate.getFooterForegroundColor(conversationMessage), PorterDuff.Mode.SRC_IN)
+    binding.footerPinned.setColorFilter(themeDelegate.getFooterForegroundColor(conversationMessage), PorterDuff.Mode.SRC_IN)
+
+    binding.reply.setBackgroundColor(themeDelegate.getReplyIconBackgroundColor())
   }
 
   override fun getAdapterPosition(recyclerView: RecyclerView): Int = bindingAdapterPosition

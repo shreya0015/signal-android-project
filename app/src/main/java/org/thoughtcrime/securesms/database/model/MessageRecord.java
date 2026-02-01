@@ -114,6 +114,7 @@ public abstract class MessageRecord extends DisplayRecord {
   private final MessageId                originalMessageId;
   private final int                      revisionNumber;
   private final long                     pinnedUntil;
+  private final boolean                  starred;
   private final MessageExtras            messageExtras;
 
   protected Boolean isJumboji = null;
@@ -137,6 +138,7 @@ public abstract class MessageRecord extends DisplayRecord {
                 @Nullable MessageId originalMessageId,
                 int revisionNumber,
                 long pinnedUntil,
+                boolean starred,
                 @Nullable MessageExtras messageExtras)
   {
     super(body, fromRecipient, toRecipient, dateSent, dateReceived,
@@ -160,6 +162,7 @@ public abstract class MessageRecord extends DisplayRecord {
     this.revisionNumber      = revisionNumber;
     this.pinnedUntil         = pinnedUntil;
     this.messageExtras       = messageExtras;
+    this.starred             = starred;
   }
 
   public abstract boolean isMms();
@@ -783,6 +786,10 @@ public abstract class MessageRecord extends DisplayRecord {
 
   public long getPinnedUntil() {
     return pinnedUntil;
+  }
+
+  public boolean isStarred() {
+    return starred;
   }
 
   public boolean isInMemoryMessageRecord() {

@@ -39,6 +39,7 @@ import org.thoughtcrime.securesms.animation.AnimationCompleteListener;
 import org.thoughtcrime.securesms.components.emoji.EmojiImageView;
 import org.thoughtcrime.securesms.components.emoji.EmojiUtil;
 import org.thoughtcrime.securesms.components.menu.ActionItem;
+import org.thoughtcrime.securesms.conversation.ConversationItem;
 import org.thoughtcrime.securesms.database.model.MessageRecord;
 import org.thoughtcrime.securesms.database.model.ReactionRecord;
 import org.thoughtcrime.securesms.keyvalue.SignalStore;
@@ -76,7 +77,7 @@ public final class ConversationReactionOverlay extends FrameLayout {
   private int     customEmojiIndex;
 
   private View             dropdownAnchor;
-  private View             conversationItem;
+  private ConversationItem conversationItem;
   private View             backgroundView;
   private ConstraintLayout foregroundView;
   private View             selectedView;
@@ -723,6 +724,17 @@ public final class ConversationReactionOverlay extends FrameLayout {
       items.add(new ActionItem(R.drawable.symbol_stop_24, getResources().getString(R.string.conversation_selection__menu_end_poll), () -> handleActionItemClicked(Action.END_POLL)));
     }
 
+    if (messageRecord.isStarred()) {
+      items.add(new ActionItem(R.drawable.symbol_star_slash_24, getResources().getString(R.string.conversation_selection__menu_unstar), () -> {
+//        conversationItem.setStarred(messageRecord);
+        handleActionItemClicked(Action.UNSTAR_MESSAGE);
+      }));
+    } else {
+      items.add(new ActionItem(R.drawable.symbol_star_24, getResources().getString(R.string.conversation_selection__menu_star), () -> {
+        handleActionItemClicked(Action.STAR_MESSAGE);
+      }));
+    }
+
     if (menuState.shouldShowPinMessage()) {
       items.add(new ActionItem(R.drawable.symbol_pin_24, getResources().getString(R.string.conversation_selection__menu_pin_message), () -> handleActionItemClicked(Action.PIN_MESSAGE)));
     }
@@ -918,6 +930,8 @@ public final class ConversationReactionOverlay extends FrameLayout {
     DELETE,
     END_POLL,
     PIN_MESSAGE,
-    UNPIN_MESSAGE
+    UNPIN_MESSAGE,
+    STAR_MESSAGE,
+    UNSTAR_MESSAGE
   }
 }

@@ -82,6 +82,10 @@ public interface BindableConversationItem extends Unbindable, GiphyMp4Playable, 
     // Intentionally Blank.
   }
 
+  default void setStarred(@NonNull MessageRecord messageRecord, @NonNull Recipient recipient) {
+    // Intentionally Blank.
+  }
+
   interface EventListener {
     void onQuoteClicked(MmsMessageRecord messageRecord);
     void onLinkPreviewClicked(@NonNull LinkPreview linkPreview);

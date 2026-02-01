@@ -485,6 +485,8 @@ class ConversationAdapterV2(
 
       if (payload.contains(ConversationAdapterBridge.PAYLOAD_SELECTED)) {
         bindable.updateSelectedState()
+        val message = bindable.conversationMessage
+        bindable.setStarred(message.messageRecord, message.threadRecipient)
         payloadApplied = true
       }
 

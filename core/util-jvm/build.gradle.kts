@@ -18,8 +18,8 @@ java {
 }
 
 kotlin {
-  jvmToolchain {
-    languageVersion = JavaLanguageVersion.of(libs.versions.kotlinJvmTarget.get())
+  compilerOptions {
+    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(libs.versions.kotlinJvmTarget.get()))
   }
 }
 
