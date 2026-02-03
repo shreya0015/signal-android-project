@@ -9,6 +9,8 @@ variables:
   ANDROID_SDK_ROOT: "/sdk"
   # Disable Kotlin compiler daemon
   KOTLIN_DAEMON_JVMARGS: "-Xmx512m"
+  KUBERNETES_MEMORY_REQUEST: "4Gi"
+  KUBERNETES_MEMORY_LIMIT: "6Gi"
 
 before_script:
   - apt-get update -qq
