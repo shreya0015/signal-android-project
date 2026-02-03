@@ -9,6 +9,7 @@ espresso = "3.4.0"
 
 [libraries]
 junit-junit = "junit:junit:4.13.2"
+androidx-arch-core-testing = { group = "androidx.arch.core", name = "core-testing", version = "2.2.0" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-test" }
 androidx-test-core-ktx = { module = "androidx.test:core-ktx", version.ref = "androidx-test" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-ext-junit" }
@@ -23,6 +24,9 @@ bouncycastle-bcpkix-jdk15on = "org.bouncycastle:bcpkix-jdk15on:1.70"
 assertk = "com.willowtreeapps.assertk:assertk:0.28.1"
 mockk = "io.mockk:mockk:1.13.17"
 mockk-android = "io.mockk:mockk-android:1.13.17"
+mockito = "org.mockito:mockito-core:5.11.0"
+mockito-kotlin = "org.mockito.kotlin:mockito-kotlin:5.2.1"
+
 
 square-mockwebserver = "com.squareup.okhttp3:mockwebserver:5.0.0-alpha.16"
 conscrypt-openjdk-uber = "org.conscrypt:conscrypt-openjdk-uber:2.5.2"
