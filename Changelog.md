@@ -1,8 +1,6 @@
 # Changelog
 
 All notable changes to this project are documented here.
-Each change references the related issue, merge request, or commit.
-
 ---
 
 ## [Release 1] – 2026-02-05
