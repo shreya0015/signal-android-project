@@ -151,23 +151,8 @@ public class ConversationItemFooter extends ConstraintLayout {
     presentDeliveryStatus(messageRecord);
     presentAudioDuration(messageRecord);
     presentPinnedIcon(messageRecord);
-//    presentStarred(messageRecord);
   }
 
-//  private void presentStarred(MessageRecord messageRecord) {
-//    if (messageRecord.isStarred()) {
-//      // Starred state: Show the indicator
-//      this.setBackgroundColor(android.graphics.Color.MAGENTA);
-//      dateView.setText("STARRED!");
-//      dateView.setTextColor(android.graphics.Color.RED);
-//    } else {
-//      // Normal state: Reset to transparent background and normal date
-//      this.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-//      // presentDate() will be called next in the chain, so we don't
-//      // need to manually reset the text here.
-//    }
-//    return;
-//  }
 
   public void setAudioDuration(long totalDurationMillis, long currentPostionMillis) {
     long remainingSecs = Math.max(0, TimeUnit.MILLISECONDS.toSeconds(totalDurationMillis - currentPostionMillis));
@@ -199,9 +184,6 @@ public class ConversationItemFooter extends ConstraintLayout {
     insecureIndicatorView.setColorFilter(color);
     deliveryStatusView.setTint(color);
     pinnedView.setColorFilter(color, PorterDuff.Mode.SRC_IN);
-//    if (starredIcon != null) {
-//      starredIcon.setColorFilter(color, PorterDuff.Mode.SRC_IN);
-//    }
   }
 
   public void setRevealDotColor(int color) {

@@ -806,11 +806,11 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     val values = ContentValues().apply {
       put(STARRED, if (isStarred) 1 else 0)
     }
+    //Update database for starred messages
     databaseHelper.signalWritableDatabase.update(TABLE_NAME, values, "$ID = ?", arrayOf(messageId.toString()))
     val id = org.thoughtcrime.securesms.database.model.MessageId(messageId)
     val threadId = getThreadIdForMessage(messageId)
-    // This is the most important part: it triggers the UI to refresh
-    // and show the star icon you added to the footer.
+    // Notify observers for starred messages
     AppDependencies.databaseObserver.notifyMessageUpdateObservers(id)
     AppDependencies.databaseObserver.notifyConversationListeners(threadId)
   }

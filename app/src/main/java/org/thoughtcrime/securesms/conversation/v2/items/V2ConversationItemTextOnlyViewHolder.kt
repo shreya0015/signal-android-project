@@ -283,12 +283,13 @@ open class V2ConversationItemTextOnlyViewHolder<Model : MappingModel<Model>>(
     bodyBubbleDrawable.setCorners(shapeDelegate.cornersLTR)
     if (binding.body.isJumbomoji) {
       bodyBubbleDrawable.setLocalChatColors(transparentChatColors)
-    } else if (binding.isIncoming || conversationMessage.messageRecord.isStarred) {
+    } else if (binding.isIncoming || conversationMessage.messageRecord.isStarred) { //Added condition for starred messages
       bodyBubbleDrawable.setLocalChatColors(ChatColors.forColor(ChatColors.Id.NotSet, themeDelegate.getBodyBubbleColor(conversationMessage)))
     } else {
       bodyBubbleDrawable.clearLocalChatColors()
     }
 
+    //Getting and setting styles for starred messages
     binding.body.setTextColor(themeDelegate.getBodyTextColor(conversationMessage))
     binding.body.setLinkTextColor(themeDelegate.getBodyTextColor(conversationMessage))
     binding.footerDate.setTextColor(themeDelegate.getFooterForegroundColor(conversationMessage))

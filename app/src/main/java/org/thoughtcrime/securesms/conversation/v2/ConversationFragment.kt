@@ -1720,14 +1720,14 @@ class ConversationFragment :
   }
 
   private fun handleStarred(messageRecord: MessageRecord, isStarred: Boolean) {
-    // We hide the reaction overlay first
+    // Hide the reaction overlay first
     reactionDelegate.hide()
 
     val position = (0 until adapter.itemCount).indexOfFirst {
       adapter.getConversationMessage(it)?.messageRecord?.id == messageRecord.id
     }
 
-    // Perform the database update on a background thread
+    // Perform the database update as message is starred or unstarred
     SignalExecutors.BOUNDED.execute {
       SignalDatabase.messages.setStarred(messageRecord.id, isStarred)
       if (position != -1) {

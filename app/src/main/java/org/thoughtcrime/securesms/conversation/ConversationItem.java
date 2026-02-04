@@ -885,16 +885,15 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
   /// MessageRecord Attribute Parsers
   public void setStarred(MessageRecord messageRecord, Recipient recipient){
     if (messageRecord.isStarred()) {
-      // Apply the Starred visual (Red/Gold)
+      //Set to red
       bodyBubble.getBackground().setColorFilter(new android.graphics.PorterDuffColorFilter(
           android.graphics.Color.RED,
           android.graphics.PorterDuff.Mode.SRC_IN
       ));
     } else {
-      // CRITICAL: Clear the filter so normal messages don't stay red!
       bodyBubble.getBackground().clearColorFilter();
 
-      // Re-apply standard Signal coloring logic so it doesn't look "empty"
+      // Re-apply standard Signal coloring logic
       if (messageRecord.isOutgoing()) {
         bodyBubble.getBackground().setColorFilter(recipient.getChatColors().getChatBubbleColorFilter());
       } else {
@@ -906,13 +905,13 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
     this.hasWallpaper = hasWallpaper;
 
     ViewUtil.updateLayoutParams(bodyBubble, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+    //Set to red
     if (messageRecord.isStarred()) {
       bodyBubble.getBackground().setColorFilter(new android.graphics.PorterDuffColorFilter(
           android.graphics.Color.RED,
           android.graphics.PorterDuff.Mode.SRC_IN
       ));
-
-      // Set text colors for high contrast against red background
+      //Set text colours
       int textColor = android.graphics.Color.WHITE;
       bodyText.setTextColor(textColor);
       bodyText.setLinkTextColor(textColor);
@@ -930,7 +929,6 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
 
     if (messageRecord.isOutgoing() && !messageRecord.isRemoteDelete()) {
       bodyBubble.getBackground().setColorFilter(recipient.getChatColors().getChatBubbleColorFilter());
-//      bodyBubble.getBackground().setColorFilter(new android.graphics.PorterDuffColorFilter(android.graphics.Color.RED, android.graphics.PorterDuff.Mode.SRC_IN));
       bodyText.setTextColor(colorizer.getOutgoingBodyTextColor(context));
       bodyText.setLinkTextColor(colorizer.getOutgoingBodyTextColor(context));
       footer.setTextColor(colorizer.getOutgoingFooterTextColor(context));
@@ -977,11 +975,6 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
     } else {
       replyIcon.setBackground(null);
     }
-
-    // THIS WILL FORCE THE BUBBLE TO BE A RED SQUARE
-// Use this to prove the code is being hit
-//    this.bodyBubble.setBackground(new android.graphics.drawable.ColorDrawable(android.graphics.Color.RED));
-//    bodyBubble.getBackground().setColorFilter(new android.graphics.PorterDuffColorFilter(android.graphics.Color.RED, android.graphics.PorterDuff.Mode.SRC_IN));
   }
 
   private void setAudioViewTint(MessageRecord messageRecord) {

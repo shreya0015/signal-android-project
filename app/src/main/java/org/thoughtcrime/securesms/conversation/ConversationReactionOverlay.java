@@ -723,10 +723,9 @@ public final class ConversationReactionOverlay extends FrameLayout {
     if (menuState.shouldShowPollTerminateAction()) {
       items.add(new ActionItem(R.drawable.symbol_stop_24, getResources().getString(R.string.conversation_selection__menu_end_poll), () -> handleActionItemClicked(Action.END_POLL)));
     }
-
+    //Toggle between starred and unstar icon
     if (messageRecord.isStarred()) {
       items.add(new ActionItem(R.drawable.symbol_star_slash_24, getResources().getString(R.string.conversation_selection__menu_unstar), () -> {
-//        conversationItem.setStarred(messageRecord);
         handleActionItemClicked(Action.UNSTAR_MESSAGE);
       }));
     } else {

@@ -58,7 +58,7 @@ class V2ConversationItemTheme(
   fun getBodyTextColor(
     conversationMessage: ConversationMessage
   ): Int {
-    if (conversationMessage.messageRecord.isStarred) {
+    if (conversationMessage.messageRecord.isStarred) { //Making the text in the bubble white for starred messages
       return Color.WHITE
     }
 
@@ -73,7 +73,7 @@ class V2ConversationItemTheme(
   fun getBodyBubbleColor(
     conversationMessage: ConversationMessage
   ): Int {
-    if (conversationMessage.messageRecord.isStarred) {
+    if (conversationMessage.messageRecord.isStarred) { //Condition for Starred messages to make the message bubble red
       return Color.RED
     }
 
@@ -88,7 +88,7 @@ class V2ConversationItemTheme(
   fun getFooterBubbleColor(
     conversationMessage: ConversationMessage
   ): Int {
-    if (conversationMessage.messageRecord.isStarred) {
+    if (conversationMessage.messageRecord.isStarred) { //Condition for Starred messages
       return Color.RED
     }
 
