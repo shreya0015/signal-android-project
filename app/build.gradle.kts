@@ -648,6 +648,10 @@ dependencies {
   testImplementation(testLibs.espresso.core)
   testImplementation(testLibs.kotlinx.coroutines.test)
   testImplementation(libs.androidx.compose.ui.test.junit4)
+  testImplementation(testLibs.mockito)
+  testImplementation(testLibs.mockito.kotlin)
+  testImplementation(testLibs.androidx.arch.core.testing)
+
 
   "perfImplementation"(libs.androidx.compose.ui.test.manifest)
 
