@@ -1,6 +1,7 @@
 image: eclipse-temurin:17-jdk
 
 stages:
+  - lint
   - build
   - test
 
@@ -22,6 +23,25 @@ before_script:
   - yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses || true
   - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
   - export PATH=$PATH:$ANDROID_SDK_ROOT/platform-tools
+
+lint:
+  stage: lint
+  script:
+    - chmod +x ./gradlew
+    # Run Android Lint for code quality
+    - ./gradlew lintDebug --no-daemon --max-workers=1
+    # Run ktlint for style violations
+    - ./gradlew ktlintCheck --no-daemon --max-workers=1
+  artifacts:
+    when: always
+    paths:
+      - app/build/reports/lint-results-debug.xml
+      - app/build/reports/lint-results-debug.html
+      - "**/build/reports/ktlint/*.txt"
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - .gradle/
 
 build:
   stage: build
