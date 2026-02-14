@@ -6,10 +6,10 @@ stages:
   - test
 
 variables:
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx1536m -XX:MaxMetaspaceSize=384m'"
+  # Increased memory to 4GB to prevent GC overhead and slow compilation
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=512m' -Dorg.gradle.parallel=true -Dorg.gradle.caching=true"
   ANDROID_SDK_ROOT: "/sdk"
-  # Disable Kotlin compiler daemon
-  KOTLIN_DAEMON_JVMARGS: "-Xmx512m"
+  KOTLIN_DAEMON_JVMARGS: "-Xmx1g"
   KUBERNETES_MEMORY_REQUEST: "4Gi"
   KUBERNETES_MEMORY_LIMIT: "6Gi"
 
@@ -24,22 +24,33 @@ before_script:
   - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
   - export PATH=$PATH:$ANDROID_SDK_ROOT/platform-tools
 
-lint:
+# Split into two jobs to parallelize and avoid single-job timeouts
+android_lint:
   stage: lint
   script:
     - chmod +x ./gradlew
-    # Run Android Lint for code quality
-    - ./gradlew lintDebug --no-daemon --max-workers=1
-    # Run ktlint for style violations
-    - ./gradlew ktlintCheck --no-daemon --max-workers=1
+    - ./gradlew :app:lintDebug --no-daemon --build-cache --max-workers=2
   artifacts:
     when: always
     paths:
       - app/build/reports/lint-results-debug.xml
       - app/build/reports/lint-results-debug.html
+  cache:
+    key: "lint-cache-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - .gradle/
+
+ktlint:
+  stage: lint
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew ktlintCheck --no-daemon --build-cache --max-workers=2
+  artifacts:
+    when: always
+    paths:
       - "**/build/reports/ktlint/*.txt"
   cache:
-    key: ${CI_COMMIT_REF_SLUG}
+    key: "ktlint-cache-${CI_COMMIT_REF_SLUG}"
     paths:
       - .gradle/
 
@@ -47,8 +58,7 @@ build:
   stage: build
   script:
     - chmod +x ./gradlew
-#    - ./gradlew assembleDebug --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
-    - ./gradlew :core:util:assembleDebug --no-daemon --max-workers=1
+    - ./gradlew :core:util:assembleDebug --no-daemon --max-workers=2
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
@@ -58,7 +68,7 @@ unit_tests:
   stage: test
   script:
     - chmod +x ./gradlew
-    - ./gradlew :core:util:testDebugUnitTest --max-workers=1
+    - ./gradlew :core:util:testDebugUnitTest --max-workers=2
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
