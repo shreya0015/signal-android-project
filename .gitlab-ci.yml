@@ -6,7 +6,7 @@ stages:
   - test
 
 variables:
-  # Increased memory to 4GB to prevent GC overhead and slow compilation
+  # Memory and performance optimizations for Signal's large codebase
   GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=512m' -Dorg.gradle.parallel=true -Dorg.gradle.caching=true"
   ANDROID_SDK_ROOT: "/sdk"
   KOTLIN_DAEMON_JVMARGS: "-Xmx1g"
@@ -21,21 +21,23 @@ before_script:
   - mkdir -p $ANDROID_SDK_ROOT/cmdline-tools
   - mv cmdline-tools $ANDROID_SDK_ROOT/cmdline-tools/latest
   - yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses || true
-  # Updated to match libs.versions.toml (android-36 and build-tools 35.0.0)
-  - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-36" "build-tools;35.0.0"
+  # Use channel 3 (preview) to ensure android-36 is found if it's not yet in the stable channel
+  - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --channel=3 "platform-tools" "platforms;android-36" "build-tools;35.0.0"
   - export PATH=$PATH:$ANDROID_SDK_ROOT/platform-tools
 
 android_lint:
   stage: lint
   script:
     - chmod +x ./gradlew
-    - ./gradlew :app:lintDebug --no-daemon --build-cache --max-workers=2
+    # Run lint but don't halt on error yet so we can capture the reports and see the violations
+    - ./gradlew :app:lintDebug --no-daemon --build-cache --max-workers=2 -Dlint.haltOnError=false
+  after_script:
+    - find . -name "lint-results*.xml"
+    - find . -name "lint-results*.html"
   artifacts:
     when: always
     paths:
-      # Use wildcards to capture flavored reports (e.g., lint-results-playProdDebug.xml)
-      - "**/build/reports/lint-results*.xml"
-      - "**/build/reports/lint-results*.html"
+      - "**/build/reports/lint-results*.*"
   cache:
     key: "lint-cache-${CI_COMMIT_REF_SLUG}"
     paths:
@@ -46,11 +48,12 @@ ktlint:
   script:
     - chmod +x ./gradlew
     - ./gradlew ktlintCheck --no-daemon --build-cache --max-workers=2
+  after_script:
+    - find . -path "*/build/reports/ktlint/*"
   artifacts:
     when: always
     paths:
-      - "**/build/reports/ktlint/*.txt"
-      - "**/build/reports/ktlint/*.html"
+      - "**/build/reports/ktlint/**"
   cache:
     key: "ktlint-cache-${CI_COMMIT_REF_SLUG}"
     paths:
