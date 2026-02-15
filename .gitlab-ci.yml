@@ -6,12 +6,13 @@ stages:
   - test
 
 variables:
-  # Memory and performance optimizations for Signal's large codebase
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=512m' -Dorg.gradle.parallel=true -Dorg.gradle.caching=true"
+  # Tuning memory: Using 3Gi for Gradle to leave enough room within the 8Gi container limit for overhead and the Kotlin compiler
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx3g -XX:MaxMetaspaceSize=512m' -Dorg.gradle.parallel=false -Dorg.gradle.caching=true"
   ANDROID_SDK_ROOT: "/sdk"
-  KOTLIN_DAEMON_JVMARGS: "-Xmx1g"
-  KUBERNETES_MEMORY_REQUEST: "4Gi"
-  KUBERNETES_MEMORY_LIMIT: "6Gi"
+  # Disable the separate Kotlin daemon to save memory; run compilation in-process
+  KOTLIN_DAEMON_JVMARGS: "-Xmx512m"
+  KUBERNETES_MEMORY_REQUEST: "6Gi"
+  KUBERNETES_MEMORY_LIMIT: "8Gi"
 
 before_script:
   - apt-get update -qq
@@ -28,8 +29,8 @@ android_lint:
   stage: lint
   script:
     - chmod +x ./gradlew
-    # Using a specific flavored task since 'lintDebug' is ambiguous in Signal-Android
-    - ./gradlew :Signal-Android:lintPlayProdDebug --no-daemon --build-cache --max-workers=2 -Dlint.haltOnError=false
+    # Running with max-workers=1 and parallel=false to avoid OOM (Out Of Memory) crashes on large modules like libsignal-service
+    - ./gradlew :Signal-Android:lintPlayProdDebug --no-daemon --build-cache --max-workers=1 -Dlint.haltOnError=false -Dkotlin.compiler.execution.strategy=in-process
   after_script:
     - find . -name "lint-results*"
   artifacts:
@@ -45,7 +46,7 @@ ktlint:
   stage: lint
   script:
     - chmod +x ./gradlew
-    - ./gradlew ktlintCheck --no-daemon --build-cache --max-workers=2
+    - ./gradlew ktlintCheck --no-daemon --build-cache --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
   after_script:
     - find . -name "ktlint*"
   artifacts:
@@ -61,7 +62,7 @@ build:
   stage: build
   script:
     - chmod +x ./gradlew
-    - ./gradlew :core:util:assembleDebug --no-daemon --max-workers=2
+    - ./gradlew :core:util:assembleDebug --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
@@ -71,7 +72,7 @@ unit_tests:
   stage: test
   script:
     - chmod +x ./gradlew
-    - ./gradlew :core:util:testDebugUnitTest --max-workers=2
+    - ./gradlew :core:util:testDebugUnitTest --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
