@@ -6,11 +6,12 @@ stages:
   - test
 
 variables:
-  # Using 6Gi for the heap to ensure the Kotlin compiler has enough room for Signal's large codebase.
-  # Container limit is 8Gi, so 2Gi remains for the OS and overhead.
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx6g -Xms2g -XX:MaxMetaspaceSize=1g' -Dorg.gradle.caching=true"
+  # Using 5Gi for the heap to balance between the Kotlin compiler's needs and the 8Gi container limit.
+  # This leaves 3Gi for the OS, overhead, and native transforms (like jlink).
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx5g -Xms2g -XX:MaxMetaspaceSize=1g' -Dorg.gradle.caching=true"
   ANDROID_SDK_ROOT: "/sdk"
-  KOTLIN_DAEMON_JVMARGS: "-Xmx2g"
+  # Set a lower limit for the Kotlin daemon in case it gets spawned despite the in-process strategy.
+  KOTLIN_DAEMON_JVMARGS: "-Xmx1g"
   KUBERNETES_MEMORY_REQUEST: "6Gi"
   KUBERNETES_MEMORY_LIMIT: "8Gi"
 
@@ -29,8 +30,8 @@ android_lint:
   stage: lint
   script:
     - chmod +x ./gradlew
-    # Running with 1 worker to ensure that single worker has access to the full 6Gi heap.
-    - ./gradlew :Signal-Android:lintPlayProdDebug --no-daemon --build-cache --max-workers=1 -Dlint.haltOnError=false -Dkotlin.compiler.execution.strategy=in-process
+    # Using --no-parallel and max-workers=1 to minimize memory pressure during the heavy analysis of libsignal-service.
+    - ./gradlew :Signal-Android:lintPlayProdDebug --no-daemon --no-parallel --build-cache --max-workers=1 -Dlint.haltOnError=false -Dkotlin.compiler.execution.strategy=in-process
   after_script:
     - find . -name "lint-results*"
   artifacts:
@@ -46,7 +47,7 @@ ktlint:
   stage: lint
   script:
     - chmod +x ./gradlew
-    - ./gradlew ktlintCheck --no-daemon --build-cache --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
+    - ./gradlew ktlintCheck --no-daemon --no-parallel --build-cache --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
   after_script:
     - find . -name "ktlint*"
   artifacts:
