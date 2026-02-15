@@ -21,7 +21,6 @@ before_script:
   - mkdir -p $ANDROID_SDK_ROOT/cmdline-tools
   - mv cmdline-tools $ANDROID_SDK_ROOT/cmdline-tools/latest
   - yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses || true
-  # Use channel 3 (preview) to ensure android-36 is found if it's not yet in the stable channel
   - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --channel=3 "platform-tools" "platforms;android-36" "build-tools;35.0.0"
   - export PATH=$PATH:$ANDROID_SDK_ROOT/platform-tools
 
@@ -29,11 +28,10 @@ android_lint:
   stage: lint
   script:
     - chmod +x ./gradlew
-    # Run lint but don't halt on error yet so we can capture the reports and see the violations
-    - ./gradlew :app:lintDebug --no-daemon --build-cache --max-workers=2 -Dlint.haltOnError=false
+    # Use the correct project name :Signal-Android instead of :app
+    - ./gradlew :Signal-Android:lintDebug --no-daemon --build-cache --max-workers=2 -Dlint.haltOnError=false
   after_script:
-    - find . -name "lint-results*.xml"
-    - find . -name "lint-results*.html"
+    - find . -name "lint-results*"
   artifacts:
     when: always
     paths:
@@ -49,7 +47,7 @@ ktlint:
     - chmod +x ./gradlew
     - ./gradlew ktlintCheck --no-daemon --build-cache --max-workers=2
   after_script:
-    - find . -path "*/build/reports/ktlint/*"
+    - find . -name "ktlint*"
   artifacts:
     when: always
     paths:
