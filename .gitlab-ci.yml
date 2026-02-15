@@ -28,8 +28,8 @@ android_lint:
   stage: lint
   script:
     - chmod +x ./gradlew
-    # Use the correct project name :Signal-Android instead of :app
-    - ./gradlew :Signal-Android:lintDebug --no-daemon --build-cache --max-workers=2 -Dlint.haltOnError=false
+    # Using a specific flavored task since 'lintDebug' is ambiguous in Signal-Android
+    - ./gradlew :Signal-Android:lintPlayProdDebug --no-daemon --build-cache --max-workers=2 -Dlint.haltOnError=false
   after_script:
     - find . -name "lint-results*"
   artifacts:
