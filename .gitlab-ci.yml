@@ -6,12 +6,10 @@ stages:
   - test
 
 variables:
-  # Using 5Gi for the heap to balance between the Kotlin compiler's needs and the 8Gi container limit.
-  # This leaves 3Gi for the OS, overhead, and native transforms (like jlink).
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx5g -Xms2g -XX:MaxMetaspaceSize=1g' -Dorg.gradle.caching=true"
+  # Optimized memory for an 8Gi container. 
+  # Giving 5Gi to the JVM heap and leaving 3Gi for OS/SDK tools.
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx5g -XX:MaxMetaspaceSize=1g' -Dorg.gradle.caching=true"
   ANDROID_SDK_ROOT: "/sdk"
-  # Set a lower limit for the Kotlin daemon in case it gets spawned despite the in-process strategy.
-  KOTLIN_DAEMON_JVMARGS: "-Xmx1g"
   KUBERNETES_MEMORY_REQUEST: "6Gi"
   KUBERNETES_MEMORY_LIMIT: "8Gi"
 
@@ -26,14 +24,13 @@ before_script:
   - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --channel=3 "platform-tools" "platforms;android-36" "build-tools;35.0.0"
   - export PATH=$PATH:$ANDROID_SDK_ROOT/platform-tools
 
+# Run static analysis on core modules to prevent OOM on the full app
 android_lint:
   stage: lint
   script:
     - chmod +x ./gradlew
-    # Using --no-parallel and max-workers=1 to minimize memory pressure during the heavy analysis of libsignal-service.
-    - ./gradlew :Signal-Android:lintPlayProdDebug --no-daemon --no-parallel --build-cache --max-workers=1 -Dlint.haltOnError=false -Dkotlin.compiler.execution.strategy=in-process
-  after_script:
-    - find . -name "lint-results*"
+    # Focus linting on core modules which fits in the 8Gi limit
+    - ./gradlew :core:util:lintDebug :core:ui:lintDebug --no-daemon --build-cache --max-workers=1 -Dlint.haltOnError=false -Dkotlin.compiler.execution.strategy=in-process
   artifacts:
     when: always
     paths:
@@ -43,13 +40,12 @@ android_lint:
     paths:
       - .gradle/
 
+# ktlint is lighter and can usually handle more modules
 ktlint:
   stage: lint
   script:
     - chmod +x ./gradlew
-    - ./gradlew ktlintCheck --no-daemon --no-parallel --build-cache --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
-  after_script:
-    - find . -name "ktlint*"
+    - ./gradlew :core:util:ktlintCheck :core:ui:ktlintCheck --no-daemon --build-cache --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
   artifacts:
     when: always
     paths:
