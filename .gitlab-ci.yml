@@ -6,8 +6,6 @@ stages:
   - test
 
 variables:
-  # Optimized memory for an 8Gi container.
-  # Giving 5Gi to the JVM heap and leaving 3Gi for OS/SDK tools.
   GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx5g -XX:MaxMetaspaceSize=1g' -Dorg.gradle.caching=true"
   ANDROID_SDK_ROOT: "/sdk"
   KUBERNETES_MEMORY_REQUEST: "6Gi"
@@ -24,7 +22,6 @@ before_script:
   - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --channel=3 "platform-tools" "platforms;android-36" "build-tools;35.0.0"
   - export PATH=$PATH:$ANDROID_SDK_ROOT/platform-tools
 
-# Lint jobs
 android_lint:
   stage: lint
   script:
@@ -53,7 +50,6 @@ ktlint:
     paths:
       - .gradle/
 
-# Build job
 build:
   stage: build
   script:
@@ -64,12 +60,11 @@ build:
     paths:
       - .gradle/
 
-# Unit tests (lightweight)
 unit_tests:
   stage: test
   script:
     - chmod +x ./gradlew
-    - ./gradlew :securesms:testDebugUnitTest --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
+    - ./gradlew :app:testDebugUnitTest --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
@@ -77,12 +72,11 @@ unit_tests:
   allow_failure:
     exit_codes: 137
 
-# UI/Integration tests (split per class, limited memory)
 ui_test_snooze_message:
   stage: test
   script:
     - chmod +x ./gradlew
-    - ./gradlew :securesms:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.thoughtcrime.securesms.messages.SnoozeMessageTest --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx2g"
+    - ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.thoughtcrime.securesms.messages.SnoozeMessageTest --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx2g"
   allow_failure: true
   cache:
     key: ${CI_COMMIT_REF_SLUG}
@@ -93,7 +87,7 @@ ui_test_snooze_jobs:
   stage: test
   script:
     - chmod +x ./gradlew
-    - ./gradlew :securesms:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.thoughtcrime.securesms.jobs.SnoozeJobTest --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx2g"
+    - ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.thoughtcrime.securesms.jobs.SnoozeJobTest --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx2g"
   allow_failure: true
   cache:
     key: ${CI_COMMIT_REF_SLUG}
