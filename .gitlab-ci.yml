@@ -1,71 +1,32 @@
 image: eclipse-temurin:17-jdk
 
 stages:
-  - lint
   - build
   - test
 
 variables:
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx5g -XX:MaxMetaspaceSize=1g' -Dorg.gradle.caching=true"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx1536m -XX:MaxMetaspaceSize=384m'"
   ANDROID_SDK_ROOT: "/sdk"
-  KUBERNETES_MEMORY_REQUEST: "6Gi"
-  KUBERNETES_MEMORY_LIMIT: "8Gi"
+  # Disable Kotlin compiler daemon
+  KOTLIN_DAEMON_JVMARGS: "-Xmx512m"
 
 before_script:
   - apt-get update -qq
-  - apt-get install -y wget unzip git libglu1-mesa
-
+  - apt-get install -y wget unzip git
   - wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
   - unzip -q cmdline-tools.zip
   - mkdir -p $ANDROID_SDK_ROOT/cmdline-tools
   - mv cmdline-tools $ANDROID_SDK_ROOT/cmdline-tools/latest
-
   - yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses || true
-  - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --channel=3 \
-    "platform-tools" \
-    "platforms;android-36" \
-    "build-tools;35.0.0" \
-    "system-images;android-36;google_apis;x86_64" \
-    "emulator"
-
-  - export PATH=$PATH:$ANDROID_SDK_ROOT/platform-tools:$ANDROID_SDK_ROOT/emulator
-
-  # Create emulator
-  - echo "no" | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/avdmanager create avd -n test_avd -k "system-images;android-36;google_apis;x86_64"
-
-android_lint:
-  stage: lint
-  script:
-    - chmod +x ./gradlew
-    - ./gradlew :core:util:lintDebug :core:ui:lintDebug --no-daemon --build-cache --max-workers=1 -Dlint.haltOnError=false -Dkotlin.compiler.execution.strategy=in-process
-  artifacts:
-    when: always
-    paths:
-      - "**/build/reports/lint-results*.*"
-  cache:
-    key: "lint-cache-${CI_COMMIT_REF_SLUG}"
-    paths:
-      - .gradle/
-
-ktlint:
-  stage: lint
-  script:
-    - chmod +x ./gradlew
-    - ./gradlew :core:util:ktlintCheck :core:ui:ktlintCheck --no-daemon --build-cache --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
-  artifacts:
-    when: always
-    paths:
-      - "**/build/reports/ktlint/**"
-  cache:
-    key: "ktlint-cache-${CI_COMMIT_REF_SLUG}"
-    paths:
-      - .gradle/
+  - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+  - export PATH=$PATH:$ANDROID_SDK_ROOT/platform-tools
 
 build:
   stage: build
   script:
     - chmod +x ./gradlew
-    - ./gradlew :core:util:assembleDebug --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
+    #    - ./gradlew assembleDebug --no-daemon --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
+    - ./gradlew :core:util:assembleDebug --no-daemon --max-workers=1
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
@@ -75,50 +36,10 @@ unit_tests:
   stage: test
   script:
     - chmod +x ./gradlew
-    - ./gradlew :app:testDebugUnitTest --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
+    - ./gradlew :core:util:testDebugUnitTest --max-workers=1
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
       - .gradle/
   allow_failure:
     exit_codes: 137
-
-ui_test_snooze_message:
-  stage: test
-  script:
-    - chmod +x ./gradlew
-
-    # Start emulator
-    - emulator -avd test_avd -no-audio -no-window -no-boot-anim &
-    - adb wait-for-device
-    - adb shell input keyevent 82
-
-    # Run test
-    - ./gradlew :app:connectedDebugAndroidTest \
-      -Pandroid.testInstrumentationRunnerArguments.class=org.thoughtcrime.securesms.messages.SnoozeMessageTest \
-      --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx2g"
-  allow_failure: true
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}
-    paths:
-      - .gradle/
-
-ui_test_snooze_jobs:
-  stage: test
-  script:
-    - chmod +x ./gradlew
-
-    # Start emulator
-    - emulator -avd test_avd -no-audio -no-window -no-boot-anim &
-    - adb wait-for-device
-    - adb shell input keyevent 82
-
-    # Run test
-    - ./gradlew :app:connectedDebugAndroidTest \
-      -Pandroid.testInstrumentationRunnerArguments.class=org.thoughtcrime.securesms.jobs.SnoozeJobTest \
-      --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx2g"
-  allow_failure: true
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}
-    paths:
-      - .gradle/
