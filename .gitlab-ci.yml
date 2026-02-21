@@ -6,7 +6,7 @@ stages:
   - test
 
 variables:
-  # Optimized memory for an 8Gi container. 
+  # Optimized memory for an 8Gi container.
   # Giving 5Gi to the JVM heap and leaving 3Gi for OS/SDK tools.
   GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs='-Xmx5g -XX:MaxMetaspaceSize=1g' -Dorg.gradle.caching=true"
   ANDROID_SDK_ROOT: "/sdk"
@@ -24,12 +24,11 @@ before_script:
   - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --channel=3 "platform-tools" "platforms;android-36" "build-tools;35.0.0"
   - export PATH=$PATH:$ANDROID_SDK_ROOT/platform-tools
 
-# Run static analysis on core modules to prevent OOM on the full app
+# Lint jobs
 android_lint:
   stage: lint
   script:
     - chmod +x ./gradlew
-    # Focus linting on core modules which fits in the 8Gi limit
     - ./gradlew :core:util:lintDebug :core:ui:lintDebug --no-daemon --build-cache --max-workers=1 -Dlint.haltOnError=false -Dkotlin.compiler.execution.strategy=in-process
   artifacts:
     when: always
@@ -40,7 +39,6 @@ android_lint:
     paths:
       - .gradle/
 
-# ktlint is lighter and can usually handle more modules
 ktlint:
   stage: lint
   script:
@@ -55,6 +53,7 @@ ktlint:
     paths:
       - .gradle/
 
+# Build job
 build:
   stage: build
   script:
@@ -65,6 +64,7 @@ build:
     paths:
       - .gradle/
 
+# Unit tests (lightweight)
 unit_tests:
   stage: test
   script:
@@ -76,3 +76,26 @@ unit_tests:
       - .gradle/
   allow_failure:
     exit_codes: 137
+
+# UI/Integration tests (split per class, limited memory)
+ui_test_snooze_message:
+  stage: test
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew :app:connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.thoughtcrime.securesms.messages.SnoozeMessageTest --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx2g"
+  allow_failure: true
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - .gradle/
+
+ui_test_snooze_jobs:
+  stage: test
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew :app:connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.thoughtcrime.securesms.jobs.SnoozeJobTest --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx2g"
+  allow_failure: true
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - .gradle/
