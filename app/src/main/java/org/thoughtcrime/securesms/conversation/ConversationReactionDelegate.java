@@ -42,7 +42,7 @@ public final class ConversationReactionDelegate {
                    @NonNull SelectedConversationModel selectedConversationModel,
                    boolean canEditGroupInfo)
   {
-    resolveOverlay().show(activity, conversationRecipient, conversationMessage, lastSeenDownPoint, isNonAdminInAnnouncementGroup, selectedConversationModel, canEditGroupInfo);
+    resolveOverlay().show(activity, conversationRecipient, conversationMessage, isNonAdminInAnnouncementGroup, selectedConversationModel, canEditGroupInfo);
   }
 
   public void hide() {

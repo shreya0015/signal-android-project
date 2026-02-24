@@ -6,6 +6,7 @@ pluginManagement {
   }
   includeBuild("build-logic")
 }
+
 dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
   repositories {
@@ -36,7 +37,6 @@ dependencyResolutionManagement {
     }
   }
   versionCatalogs {
-    // libs.versions.toml is automatically registered.
     create("benchmarkLibs") {
       from(files("gradle/benchmark-libs.versions.toml"))
     }
@@ -49,7 +49,6 @@ dependencyResolutionManagement {
   }
 }
 
-// To build libsignal from source, set the libsignalClientPath property in gradle.properties.
 val libsignalClientPath = if (extra.has("libsignalClientPath")) extra.get("libsignalClientPath") else null
 if (libsignalClientPath is String) {
   includeBuild(rootDir.resolve(libsignalClientPath + "/java")) {
@@ -61,16 +60,11 @@ if (libsignalClientPath is String) {
   }
 }
 
-// Main app
 include(":app")
-
-// Core modules
 include(":core:util")
 include(":core:util-jvm")
 include(":core:models")
 include(":core:ui")
-
-// Lib modules
 include(":lib:libsignal-service")
 include(":lib:glide-config")
 include(":lib:photoview")
@@ -85,11 +79,7 @@ include(":lib:spinner")
 include(":lib:video")
 include(":lib:image-editor")
 include(":lib:debuglogs-viewer")
-
-// Feature modules
 include(":feature:registration")
-
-// Demo apps
 include(":demo:paging")
 include(":demo:device-transfer")
 include(":demo:donations")
@@ -100,13 +90,9 @@ include(":demo:video")
 include(":demo:image-editor")
 include(":demo:debuglogs-viewer")
 include(":demo:registration")
-
-// Testing/Lint modules
 include(":lintchecks")
 include(":benchmark")
 include(":microbenchmark")
 
-// App project name
 project(":app").name = "Signal-Android"
-
 rootProject.name = "Signal"
