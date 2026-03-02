@@ -30,6 +30,8 @@ public final class MenuState {
   private final boolean pollTerminate;
   private final boolean pinMessage;
   private final boolean unpinMessage;
+  private final boolean remindMe;
+  private final boolean isSnoozed;
 
   private MenuState(@NonNull Builder builder) {
     forward        = builder.forward;
@@ -45,6 +47,8 @@ public final class MenuState {
     pollTerminate  = builder.pollTerminate;
     pinMessage     = builder.pinMessage;
     unpinMessage   = builder.unpinMessage;
+    remindMe       = builder.remindMe;
+    isSnoozed      = builder.isSnoozed;
   }
 
   public boolean shouldShowForwardAction() {
@@ -99,11 +103,20 @@ public final class MenuState {
     return unpinMessage;
   }
 
+  public boolean shouldShowRemindMe() {
+    return remindMe;
+  }
+
+  public boolean isSnoozed() {
+    return isSnoozed;
+  }
+
   public static MenuState getMenuState(@NonNull Recipient conversationRecipient,
                                        @NonNull Set<MultiselectPart> selectedParts,
                                        boolean shouldShowMessageRequest,
                                        boolean isNonAdminInAnnouncementGroup,
-                                       boolean canEditGroupInfo)
+                                       boolean canEditGroupInfo,
+                                       boolean isSnoozed)
   {
     
     Builder builder          = new Builder();
@@ -121,6 +134,7 @@ public final class MenuState {
     boolean hasPollTerminate = false;
     boolean canPinMessage    = false;
     boolean canUnpinMessage  = false;
+    boolean canRemindMe      = false;
 
     for (MultiselectPart part : selectedParts) {
       MessageRecord messageRecord = part.getMessageRecord();
@@ -178,6 +192,10 @@ public final class MenuState {
       if (RemoteConfig.sendPinnedMessages() && messageRecord.getPinnedUntil() != 0 && !conversationRecipient.isReleaseNotes() && canEditGroupInfo && !hasGift) {
         canUnpinMessage = true;
       }
+
+      if (!actionMessage && !remoteDelete && !messageRecord.isPending()) {
+        canRemindMe = true;
+      }
     }
 
     boolean shouldShowForwardAction = !actionMessage    &&
@@ -204,7 +222,9 @@ public final class MenuState {
              .shouldShowEdit(false)
              .shouldShowPollTerminate(false)
              .shouldShowPinMessage(false)
-             .shouldShowUnpinMessage(false);
+             .shouldShowUnpinMessage(false)
+             .shouldShowRemindMe(false)
+             .isSnoozed(false);
     } else {
       MultiselectPart multiSelectRecord = selectedParts.iterator().next();
 
@@ -222,7 +242,9 @@ public final class MenuState {
                                              ((MmsMessageRecord)messageRecord).getSlideDeck().getStickerSlide() == null)
              .shouldShowForwardAction(shouldShowForwardAction)
              .shouldShowDetailsAction(!actionMessage && !conversationRecipient.isReleaseNotes())
-             .shouldShowReplyAction(canReplyToMessage(conversationRecipient, actionMessage, messageRecord, shouldShowMessageRequest, isNonAdminInAnnouncementGroup));
+             .shouldShowReplyAction(canReplyToMessage(conversationRecipient, actionMessage, messageRecord, shouldShowMessageRequest, isNonAdminInAnnouncementGroup))
+             .shouldShowRemindMe(canRemindMe)
+             .isSnoozed(isSnoozed);
 
       builder.shouldShowEdit(!actionMessage &&
                              hasText &&
@@ -285,6 +307,8 @@ public final class MenuState {
     private boolean pollTerminate;
     private boolean pinMessage;
     private boolean unpinMessage;
+    private boolean remindMe;
+    private boolean isSnoozed;
 
     @NonNull Builder shouldShowForwardAction(boolean forward) {
       this.forward = forward;
@@ -348,6 +372,16 @@ public final class MenuState {
 
     @NonNull Builder shouldShowUnpinMessage(boolean unpinMessage) {
       this.unpinMessage = unpinMessage;
+      return this;
+    }
+
+    @NonNull Builder shouldShowRemindMe(boolean remindMe) {
+      this.remindMe = remindMe;
+      return this;
+    }
+
+    @NonNull Builder isSnoozed(boolean isSnoozed) {
+      this.isSnoozed = isSnoozed;
       return this;
     }
 

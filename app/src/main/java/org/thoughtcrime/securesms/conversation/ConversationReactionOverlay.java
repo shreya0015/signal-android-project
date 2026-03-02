@@ -42,6 +42,7 @@ import org.thoughtcrime.securesms.components.menu.ActionItem;
 import org.thoughtcrime.securesms.conversation.ConversationItem;
 import org.thoughtcrime.securesms.database.model.MessageRecord;
 import org.thoughtcrime.securesms.database.model.ReactionRecord;
+import org.thoughtcrime.securesms.jobs.SnoozeReminderJob;
 import org.thoughtcrime.securesms.keyvalue.SignalStore;
 import org.thoughtcrime.securesms.recipients.Recipient;
 import org.thoughtcrime.securesms.util.Util;
@@ -144,7 +145,6 @@ public final class ConversationReactionOverlay extends FrameLayout {
   public void show(@NonNull Activity activity,
                    @NonNull Recipient conversationRecipient,
                    @NonNull ConversationMessage conversationMessage,
-                   @NonNull PointF lastSeenDownPoint,
                    boolean isNonAdminInAnnouncementGroup,
                    @NonNull SelectedConversationModel selectedConversationModel,
                    boolean canEditGroupInfo)
@@ -196,14 +196,13 @@ public final class ConversationReactionOverlay extends FrameLayout {
     setVisibility(View.INVISIBLE);
 
     ViewKt.doOnLayout(this, v -> {
-      showAfterLayout(activity, conversationMessage, lastSeenDownPoint, isMessageOnLeft);
+      showAfterLayout(activity, conversationMessage, isMessageOnLeft);
       return Unit.INSTANCE;
     });
   }
 
   private void showAfterLayout(@NonNull Activity activity,
                                @NonNull ConversationMessage conversationMessage,
-                               @NonNull PointF lastSeenDownPoint,
                                boolean isMessageOnLeft) {
     contextMenu = new ConversationContextMenu(dropdownAnchor, getMenuActionItems(conversationMessage));
 
@@ -259,17 +258,15 @@ public final class ConversationReactionOverlay extends FrameLayout {
           if (conversationItem.getY() < 0) {
             endY = 0;
           }
-          float contextMenuTop = endY + conversationItemSnapshot.getHeight();
-          reactionBarBackgroundY = getReactionBarOffsetForTouch(lastSeenDownPoint, contextMenuTop, menuPadding, reactionBarOffset, reactionBarHeight, reactionBarTopPadding, endY);
+          reactionBarBackgroundY = endY - reactionBarHeight - menuPadding;
 
           if (reactionBarBackgroundY <= reactionBarTopPadding) {
             endY = backgroundView.getHeight() + menuPadding + reactionBarTopPadding;
+            reactionBarBackgroundY = reactionBarTopPadding;
           }
         } else {
           endY = overlayHeight - contextMenu.getMaxHeight() - menuPadding - conversationItemSnapshot.getHeight();
-
-          float contextMenuTop = endY + conversationItemSnapshot.getHeight();
-          reactionBarBackgroundY = getReactionBarOffsetForTouch(lastSeenDownPoint, contextMenuTop, menuPadding, reactionBarOffset, reactionBarHeight, reactionBarTopPadding, endY);
+          reactionBarBackgroundY = endY - reactionBarHeight - menuPadding;
         }
 
         endApparentTop = endY;
@@ -280,8 +277,7 @@ public final class ConversationReactionOverlay extends FrameLayout {
         endX    += Util.halfOffsetFromScale(conversationItemSnapshot.getWidth(), endScale) * (isMessageOnLeft ? -1 : 1);
         endY     = spaceForReactionBar - Util.halfOffsetFromScale(conversationItemSnapshot.getHeight(), endScale);
 
-        float contextMenuTop = endY + (conversationItemSnapshot.getHeight() * endScale);
-        reactionBarBackgroundY = getReactionBarOffsetForTouch(lastSeenDownPoint, contextMenuTop + Util.halfOffsetFromScale(conversationItemSnapshot.getHeight(), endScale), menuPadding, reactionBarOffset, reactionBarHeight, reactionBarTopPadding, endY);
+        reactionBarBackgroundY = reactionBarTopPadding;
         endApparentTop         = endY + Util.halfOffsetFromScale(conversationItemSnapshot.getHeight(), endScale);
       } else {
         contextMenu.setHeight(contextMenu.getMaxHeight() / 2);
@@ -335,9 +331,6 @@ public final class ConversationReactionOverlay extends FrameLayout {
     backgroundView.setX(scrubberX);
     backgroundView.setY(reactionBarBackgroundY);
 
-    verticalScrubBoundary.update(reactionBarBackgroundY,
-                                 lastSeenDownPoint.y + distanceFromTouchDownPointToBottomOfScrubberDeadZone);
-
     updateBoundsOnLayoutChanged();
 
     revealAnimatorSet.start();
@@ -362,27 +355,6 @@ public final class ConversationReactionOverlay extends FrameLayout {
                     .scaleX(endScale)
                     .scaleY(endScale)
                     .setDuration(revealDuration);
-  }
-
-  private float getReactionBarOffsetForTouch(@NonNull PointF touchPoint,
-                                             float contextMenuTop,
-                                             float contextMenuPadding,
-                                             float reactionBarOffset,
-                                             int reactionBarHeight,
-                                             float spaceNeededBetweenTopOfScreenAndTopOfReactionBar,
-                                             float messageTop)
-  {
-    float adjustedTouchY        = touchPoint.y - statusBarHeight;
-    float reactionStartingPoint = Math.min(adjustedTouchY, contextMenuTop);
-
-    float spaceBetweenTopOfMessageAndTopOfContextMenu = Math.abs(messageTop - contextMenuTop);
-
-    if (spaceBetweenTopOfMessageAndTopOfContextMenu < DimensionUnit.DP.toPixels(150)) {
-      float offsetToMakeReactionBarOffsetMatchMenuPadding = reactionBarOffset - contextMenuPadding;
-      reactionStartingPoint = messageTop + offsetToMakeReactionBarOffsetMatchMenuPadding;
-    }
-
-    return Math.max(reactionStartingPoint - reactionBarOffset - reactionBarHeight, spaceNeededBetweenTopOfScreenAndTopOfReactionBar);
   }
 
   /**
@@ -682,7 +654,8 @@ public final class ConversationReactionOverlay extends FrameLayout {
   }
 
   private @NonNull List<ActionItem> getMenuActionItems(@NonNull ConversationMessage conversationMessage) {
-    MenuState menuState = MenuState.getMenuState(conversationRecipient, conversationMessage.getMultiselectCollection().toSet(), false, isNonAdminInAnnouncementGroup, canEditGroupInfo);
+    boolean isSnoozed = SnoozeReminderJob.isSnoozed(conversationMessage.getMessageRecord().getId());
+    MenuState menuState = MenuState.getMenuState(conversationRecipient, conversationMessage.getMultiselectCollection().toSet(), false, isNonAdminInAnnouncementGroup, canEditGroupInfo, isSnoozed);
 
     List<ActionItem> items = new ArrayList<>();
 
@@ -723,6 +696,7 @@ public final class ConversationReactionOverlay extends FrameLayout {
     if (menuState.shouldShowPollTerminateAction()) {
       items.add(new ActionItem(R.drawable.symbol_stop_24, getResources().getString(R.string.conversation_selection__menu_end_poll), () -> handleActionItemClicked(Action.END_POLL)));
     }
+    
     //Toggle between starred and unstar icon
     if (messageRecord.isStarred()) {
       items.add(new ActionItem(R.drawable.symbol_star_slash_24, getResources().getString(R.string.conversation_selection__menu_unstar), () -> {
@@ -732,6 +706,18 @@ public final class ConversationReactionOverlay extends FrameLayout {
       items.add(new ActionItem(R.drawable.symbol_star_24, getResources().getString(R.string.conversation_selection__menu_star), () -> {
         handleActionItemClicked(Action.STAR_MESSAGE);
       }));
+    }
+    //Toggle between Snoozed and Unsnoozed icon
+    if (menuState.shouldShowRemindMe()) {
+        if (menuState.isSnoozed()) {
+            items.add(new ActionItem(R.drawable.ic_unsnooze_24, "Unsnooze", () -> {
+                handleActionItemClicked(Action.REMIND_ME);
+            }));
+        } else {
+            items.add(new ActionItem(R.drawable.ic_snooze_24, "Snooze", () -> {
+                handleActionItemClicked(Action.REMIND_ME);
+            }));
+        }
     }
 
     if (menuState.shouldShowPinMessage()) {
@@ -931,6 +917,7 @@ public final class ConversationReactionOverlay extends FrameLayout {
     PIN_MESSAGE,
     UNPIN_MESSAGE,
     STAR_MESSAGE,
-    UNSTAR_MESSAGE
+    UNSTAR_MESSAGE,
+    REMIND_ME
   }
 }

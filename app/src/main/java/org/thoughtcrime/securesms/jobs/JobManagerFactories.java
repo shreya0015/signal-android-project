@@ -271,6 +271,7 @@ public final class JobManagerFactories {
       put(SendReadReceiptJob.KEY,                      new SendReadReceiptJob.Factory());
       put(SendRetryReceiptJob.KEY,                     new SendRetryReceiptJob.Factory());
       put(SendViewedReceiptJob.KEY,                    new SendViewedReceiptJob.Factory(application));
+      put(SnoozeReminderJob.KEY,                       new SnoozeReminderJob.Factory());
       put(StorageRotateManifestJob.KEY,                new StorageRotateManifestJob.Factory());
       put(SyncSystemContactLinksJob.KEY,               new SyncSystemContactLinksJob.Factory());
       put(MultiDeviceStorySendSyncJob.KEY,             new MultiDeviceStorySendSyncJob.Factory());

@@ -75,6 +75,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import androidx.window.core.layout.WindowSizeClass
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import io.reactivex.rxjava3.subjects.PublishSubject
 import io.reactivex.rxjava3.subjects.Subject
 import kotlinx.coroutines.Dispatchers
@@ -83,6 +84,9 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.greenrobot.eventbus.EventBus
+import org.greenrobot.eventbus.Subscribe
+import org.greenrobot.eventbus.ThreadMode
 import org.signal.core.ui.compose.Snackbars
 import org.signal.core.util.concurrent.LifecycleDisposable
 import org.signal.core.util.getSerializableCompat
@@ -122,8 +126,10 @@ import org.thoughtcrime.securesms.conversationlist.RelinkDevicesReminderBottomSh
 import org.thoughtcrime.securesms.conversationlist.RestoreCompleteBottomSheetDialog
 import org.thoughtcrime.securesms.conversationlist.model.ConversationFilter
 import org.thoughtcrime.securesms.conversationlist.model.UnreadPaymentsLiveData
+import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.devicetransfer.olddevice.OldDeviceExitActivity
 import org.thoughtcrime.securesms.groups.ui.creategroup.CreateGroupActivity
+import org.thoughtcrime.securesms.jobs.SnoozeReminderJob
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.lock.v2.CreateSvrPinActivity
 import org.thoughtcrime.securesms.main.ChatNavGraphState
@@ -164,6 +170,7 @@ import org.thoughtcrime.securesms.notifications.profiles.NotificationProfile
 import org.thoughtcrime.securesms.notifications.profiles.NotificationProfiles
 import org.thoughtcrime.securesms.permissions.Permissions
 import org.thoughtcrime.securesms.profiles.manage.UsernameEditFragment
+import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.service.BackupMediaRestoreService
 import org.thoughtcrime.securesms.service.KeyCachingService
 import org.thoughtcrime.securesms.stories.Stories
@@ -726,6 +733,31 @@ class MainActivity : PassphraseRequiredActivity(), VoiceNoteMediaControllerOwner
     lifecycleDisposable += vitalsViewModel.vitalsState.subscribe(this::presentVitalsState)
   }
 
+  override fun onStart() {
+    super.onStart()
+    EventBus.getDefault().register(this)
+  }
+//Test
+//  override fun onStop() {
+//    super.onStop()
+//    EventBus.getDefault().unregister(this)
+//    SplashScreenUtil.setSplashScreenThemeIfNecessary(this, SignalStore.settings.theme)
+//  }
+
+  @Subscribe(threadMode = ThreadMode.MAIN)
+  fun onSnoozeReminder(event: SnoozeReminderJob.SnoozeReminderEvent) {
+    val messageRecord = SignalDatabase.messages.getMessageRecordOrNull(event.messageId) ?: return
+    val recipient = Recipient.resolved(messageRecord.fromRecipient.id)
+    
+    Snackbar.make(findViewById(android.R.id.content), "Reminder: ${recipient.getDisplayName(this)}", Snackbar.LENGTH_LONG)
+      .setAction("View") {
+        val intent = ConversationIntents.createBuilderSync(this, recipient.id, event.threadId)
+          .build()
+        startActivity(intent)
+      }
+      .show()
+  }
+
   /**
    * Creates and wraps a scaffold navigator such that we can use it to operate with both
    * our split pane and legacy activities.
@@ -873,10 +905,11 @@ class MainActivity : PassphraseRequiredActivity(), VoiceNoteMediaControllerOwner
     }
   }
 
-  override fun onStop() {
-    super.onStop()
-    SplashScreenUtil.setSplashScreenThemeIfNecessary(this, SignalStore.settings.theme)
-  }
+//  override fun onStop() {
+//    super.onStop()
+//    EventBus.getDefault().unregister(this)
+//    SplashScreenUtil.setSplashScreenThemeIfNecessary(this, SignalStore.settings.theme)
+//  }
 
   override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray, deviceId: Int) {
     Permissions.onRequestPermissionsResult(this, requestCode, permissions, grantResults)
@@ -1264,9 +1297,9 @@ class MainActivity : PassphraseRequiredActivity(), VoiceNoteMediaControllerOwner
     override fun invoke(location: MainNavigationListLocation) {
       when (location) {
         MainNavigationListLocation.CHATS -> mainNavigationViewModel.onChatsSelected()
+        MainNavigationListLocation.ARCHIVE -> mainNavigationViewModel.onArchiveSelected()
         MainNavigationListLocation.CALLS -> mainNavigationViewModel.onCallsSelected()
         MainNavigationListLocation.STORIES -> mainNavigationViewModel.onStoriesSelected()
-        MainNavigationListLocation.ARCHIVE -> mainNavigationViewModel.onArchiveSelected()
       }
     }
   }

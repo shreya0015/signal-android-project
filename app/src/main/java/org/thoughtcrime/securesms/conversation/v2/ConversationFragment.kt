@@ -40,6 +40,7 @@ import android.view.ViewTreeObserver
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.EditorInfo
 import android.widget.ImageButton
+import android.widget.NumberPicker
 import android.widget.TextView
 import android.widget.TextView.OnEditorActionListener
 import android.widget.Toast
@@ -49,6 +50,7 @@ import androidx.annotation.MainThread
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
+import androidx.compose.ui.semantics.dismiss
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -262,6 +264,7 @@ import org.thoughtcrime.securesms.groups.ui.migration.GroupsV1MigrationSuggestio
 import org.thoughtcrime.securesms.groups.v2.GroupBlockJoinRequestResult
 import org.thoughtcrime.securesms.invites.InviteActions
 import org.thoughtcrime.securesms.jobs.ServiceOutageDetectionJob
+import org.thoughtcrime.securesms.jobs.SnoozeReminderJob
 import org.thoughtcrime.securesms.keyboard.KeyboardPage
 import org.thoughtcrime.securesms.keyboard.KeyboardPagerFragment
 import org.thoughtcrime.securesms.keyboard.KeyboardPagerViewModel
@@ -377,6 +380,7 @@ import org.thoughtcrime.securesms.window.isSplitPane
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.concurrent.TimeUnit
 import java.util.Locale
 import java.util.Optional
 import java.util.concurrent.ExecutionException
@@ -1739,6 +1743,112 @@ class ConversationFragment :
     }
   }
 
+  private fun showSnoozePicker(conversationMessage: ConversationMessage) {
+    val view = layoutInflater.inflate(R.layout.snooze_duration_picker, null)
+    val hoursPicker: NumberPicker = view.findViewById(R.id.hours_picker)
+    val minutesPicker: NumberPicker = view.findViewById(R.id.minutes_picker)
+
+    hoursPicker.minValue = 0
+    hoursPicker.maxValue = 23
+    minutesPicker.minValue = 0
+    minutesPicker.maxValue = 59
+
+    MaterialAlertDialogBuilder(requireContext())
+      .setTitle("Remind me about this message")
+      .setView(view)
+      .setPositiveButton(android.R.string.ok) { _, _ ->
+        val totalMinutes = (hoursPicker.value * 60) + minutesPicker.value
+        if (totalMinutes > 0) {
+          val delayMillis = TimeUnit.MINUTES.toMillis(totalMinutes.toLong())
+          val job = SnoozeReminderJob.create(conversationMessage.messageRecord.id, delayMillis)
+          AppDependencies.jobManager.add(job)
+          Snackbar.make(requireView(), "Reminder set for $totalMinutes minutes", Snackbar.LENGTH_SHORT).show()
+        }
+      }
+      .setNegativeButton(android.R.string.cancel) { dialog, _ ->
+        dialog.dismiss()
+      }
+      .show()
+  }
+
+  @Subscribe(threadMode = ThreadMode.MAIN)
+  fun onSnoozeReminder(event: SnoozeReminderJob.SnoozeReminderEvent) {
+    if (event.threadId == args.threadId) {
+      val snackbar = Snackbar.make(requireView(), "Snooze reminder", Snackbar.LENGTH_LONG)
+      snackbar.setAction("View") {
+        disposables += viewModel.moveToMessage(event.messageId).subscribeBy { position ->
+          moveToPosition(position)
+        }
+      }
+      snackbar.show()
+    }
+  }
+
+  private fun handleRemindMe(conversationMessage: ConversationMessage) {
+    SignalExecutors.BOUNDED.execute {
+      val isSnoozed = SnoozeReminderJob.isSnoozed(conversationMessage.messageRecord.id)
+      ThreadUtil.runOnMain {
+        if (isSnoozed) {
+          SignalExecutors.BOUNDED.execute {
+            SnoozeReminderJob.unsnooze(conversationMessage.messageRecord.id)
+          }
+          Snackbar.make(requireView(), "Reminder cancelled", Snackbar.LENGTH_SHORT).show()
+        } else {
+          showSnoozePicker(conversationMessage)
+        }
+      }
+    }
+    //Testing coded
+//    RemindMeBottomSheet.show(childFragmentManager, conversationMessage)
+//    val view = layoutInflater.inflate(R.layout.snooze_duration_picker, null)
+//    val hoursPicker: NumberPicker = view.findViewById(R.id.hours_picker)
+//    val minutesPicker: NumberPicker = view.findViewById(R.id.minutes_picker)
+//
+//    val options = arrayOf(
+//      "1 hour",
+//      "3 hours",
+//      "Tomorrow morning",
+//      "Tomorrow evening"
+//    )
+//    hoursPicker.minValue = 0
+//    hoursPicker.maxValue = 23
+//
+//    minutesPicker.minValue = 0
+//    minutesPicker.maxValue = 59
+//
+//
+//    MaterialAlertDialogBuilder(requireContext())
+//      .setTitle("Remind me about this message")
+//      .setView(view)
+//      .setPositiveButton(android.R.string.ok) { _, _ ->
+//        val totalMinutes = (hoursPicker.value * 60) + minutesPicker.value
+//        if (totalMinutes > 0) {
+////          val triggerTime = System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(totalMinutes.toLong())
+//          val delayMillis = TimeUnit.MINUTES.toMillis(totalMinutes.toLong())
+//          val job = SnoozeReminderJob.create(conversationMessage.messageRecord.id, delayMillis)
+//          AppDependencies.jobManager.add(job)
+//          Snackbar.make(requireView(), "Reminder set for $totalMinutes minutes", Snackbar.LENGTH_SHORT).show()
+////          Log.d(TAG, "Snoozing for $totalMinutes minutes. Trigger at: $triggerTime")
+//          // scheduleSnooze(conversationMessage.messageRecord, triggerTime)
+//        }
+//      }
+//      .setNegativeButton(android.R.string.cancel) { dialog, _ ->
+//        dialog.dismiss()
+//      }
+//      .setItems(options) { _, which ->
+//
+//        val selectedOption = options[which]
+//        Log.d(TAG, "User selected snooze for: $selectedOption")
+//
+//
+//        // scheduleSnooze(conversationMessage.messageRecord, which)
+//      }
+//      .setNegativeButton(android.R.string.cancel) { dialog, _ ->
+//        dialog.dismiss()
+//      }
+//      .show()
+  }
+
   private fun showPinForDialog(conversationMessage: ConversationMessage) {
     val threadRecipient = viewModel.recipientSnapshot ?: return
     var selection = 1
@@ -2388,14 +2498,16 @@ class ConversationFragment :
       finishActionMode()
       return
     }
-
+    val multiSelectRecord = selectedParts.iterator().next()
+    val isSnoozed = SnoozeReminderJob.isSnoozed(multiSelectRecord.getMessageRecord().id)
     val recipient = viewModel.recipientSnapshot ?: return
     val menuState = MenuState.getMenuState(
       recipient,
       selectedParts,
       viewModel.hasMessageRequestState,
       conversationGroupViewModel.isNonAdminInAnnouncementGroup(),
-      conversationGroupViewModel.canEditGroupInfo()
+      conversationGroupViewModel.canEditGroupInfo(),
+      isSnoozed
     )
 
     val items = arrayListOf<ActionItem>()
@@ -4106,6 +4218,7 @@ class ConversationFragment :
         ConversationReactionOverlay.Action.UNPIN_MESSAGE -> handleUnpinMessage(conversationMessage.messageRecord.id)
         ConversationReactionOverlay.Action.STAR_MESSAGE -> handleStarred(conversationMessage.messageRecord, true)
         ConversationReactionOverlay.Action.UNSTAR_MESSAGE -> handleStarred(conversationMessage.messageRecord, false)
+        ConversationReactionOverlay.Action.REMIND_ME -> handleRemindMe(conversationMessage)
 
       }
     }
