@@ -801,6 +801,12 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       results[0]
     }
   }
+  fun setMessageStarred(messageId: Long, starred: Boolean) {
+    writableDatabase.update(TABLE_NAME)
+       .values(STARRED to if (starred) 1 else 0)
+       .where("$ID = ?", messageId)
+       .run()
+  }
 
   fun setStarred(messageId: Long, isStarred: Boolean) {
     val values = ContentValues().apply {

@@ -13,6 +13,7 @@ kotlinJvmTarget = "17"
 gradle = "8.9.0"
 kotlin = "2.2.20"
 android-gradle-plugin = "8.10.1"
+junit-jupiter = "5.10.2"
 
 # Other versions
 androidx-appcompat = "1.7.0"
@@ -64,6 +65,11 @@ androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-mani
 androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 androidx-compose-runtime-livedata = { module = "androidx.compose.runtime:runtime-livedata" }
 androidx-compose-rxjava3 = "androidx.compose.runtime:runtime-rxjava3:1.9.2"
+junit-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit-jupiter" }
+junit-jupiter-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit-jupiter" }
+
+# Mockito extension for JUnit 5
+mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter", version = "5.11.0" }
 
 # Accompanist
 accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist" }

@@ -299,6 +299,11 @@ open class SignalDatabase(private val context: Application, databaseSecret: Data
     fun databaseFileExists(context: Context): Boolean {
       return context.getDatabasePath(DATABASE_NAME).exists()
     }
+    @VisibleForTesting
+    @JvmStatic
+    fun resetForTesting() {
+      instance = null    // whatever your singleton field is called
+    }
 
     @JvmStatic
     fun getDatabaseFile(context: Context): File {

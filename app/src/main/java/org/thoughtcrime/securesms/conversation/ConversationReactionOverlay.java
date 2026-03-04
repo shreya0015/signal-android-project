@@ -21,6 +21,7 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.constraintlayout.widget.ConstraintSet;
 import androidx.core.content.ContextCompat;
@@ -108,6 +109,20 @@ public final class ConversationReactionOverlay extends FrameLayout {
 
   public ConversationReactionOverlay(@NonNull Context context, @Nullable AttributeSet attrs) {
     super(context, attrs);
+  }
+
+//  @VisibleForTesting
+//  public void simulateActionClick(@NonNull Action action) {
+//    handleActionItemClicked(action);
+//  }
+
+  @VisibleForTesting
+  public void simulateActionClick(@NonNull Action action) {
+//    handleActionItemClicked(action);
+    // Skip the hide animation — call the listener directly
+    if (onActionSelectedListener != null) {
+      onActionSelectedListener.onActionSelected(action);
+    }
   }
 
   @Override
