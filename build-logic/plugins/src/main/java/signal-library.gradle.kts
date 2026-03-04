@@ -3,6 +3,8 @@
 import org.gradle.accessors.dm.LibrariesForLibs
 import org.gradle.accessors.dm.LibrariesForTestLibs
 import org.gradle.api.JavaVersion
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+import org.gradle.testing.jacoco.tasks.JacocoReport
 
 val libs = the<LibrariesForLibs>()
 val testLibs = the<LibrariesForTestLibs>()
@@ -13,6 +15,7 @@ plugins {
   id("com.android.library")
   id("kotlin-android")
   id("ktlint")
+  id("jacoco")
 }
 
 android {
@@ -60,4 +63,45 @@ dependencies {
   testImplementation(testLibs.robolectric.robolectric)
   testImplementation(testLibs.androidx.test.core)
   testImplementation(testLibs.androidx.test.core.ktx)
+}
+
+tasks.withType<Test> {
+  configure<JacocoTaskExtension> {
+    isIncludeNoLocationClasses = true
+    excludes = listOf("jdk.internal.*")
+  }
+}
+
+tasks.register<JacocoReport>("jacocoTestReport") {
+  group = "Reporting"
+  description = "Generate Jacoco coverage reports."
+
+  dependsOn("testDebugUnitTest")
+
+  reports {
+    xml.required.set(true)
+    html.required.set(true)
+  }
+
+  val fileFilter = listOf(
+    "**/R.class",
+    "**/R$*.class",
+    "**/BuildConfig.*",
+    "**/Manifest*.*",
+    "**/*Test*.*",
+    "android/**/*.*"
+  )
+
+  val debugTree = fileTree("${layout.buildDirectory.get().asFile}/tmp/kotlin-classes/debug") {
+    exclude(fileFilter)
+  }
+  
+  val mainSrc = "${layout.projectDirectory.asFile}/src/main/java"
+  val kotlinSrc = "${layout.projectDirectory.asFile}/src/main/kotlin"
+
+  sourceDirectories.setFrom(files(mainSrc, kotlinSrc))
+  classDirectories.setFrom(files(debugTree))
+  executionData.setFrom(fileTree(layout.buildDirectory.get().asFile) {
+    include("jacoco/testDebugUnitTest.exec")
+  })
 }

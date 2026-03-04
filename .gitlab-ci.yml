@@ -4,6 +4,7 @@ stages:
   - lint
   - build
   - test
+  - coverage
 
 variables:
   # Optimized memory for an 8Gi container. 
@@ -76,3 +77,21 @@ unit_tests:
       - .gradle/
   allow_failure:
     exit_codes: 137
+
+#Code Coverage Stage
+code_coverage:
+  stage: coverage
+  dependencies:
+    - unit_tests
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew :core:util:testDebugUnitTest :core:util:jacocoTestReport --max-workers=1 -Dkotlin.compiler.execution.strategy=in-process
+  coverage: '/Total.*?([0-9]{1,3})%/'
+  artifacts:
+    when: always
+    paths:
+      - "core/util/build/reports/jacoco/"
+  cache:
+    key: "coverage-cache-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - .gradle/

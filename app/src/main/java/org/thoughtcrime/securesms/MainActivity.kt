@@ -158,6 +158,7 @@ import org.thoughtcrime.securesms.main.navigateToDetailLocation
 import org.thoughtcrime.securesms.main.rememberDetailNavHostController
 import org.thoughtcrime.securesms.main.rememberFocusRequester
 import org.thoughtcrime.securesms.main.rememberMainNavigationDetailLocation
+import org.thoughtcrime.securesms.window.rememberThreePaneScaffoldNavigatorDelegate
 import org.thoughtcrime.securesms.main.storiesNavGraphBuilder
 import org.thoughtcrime.securesms.mediasend.camerax.CameraXUtil
 import org.thoughtcrime.securesms.mediasend.v2.MediaSelectionActivity
@@ -194,7 +195,6 @@ import org.thoughtcrime.securesms.window.AppScaffoldAnimationStateFactory
 import org.thoughtcrime.securesms.window.AppScaffoldNavigator
 import org.thoughtcrime.securesms.window.NavigationType
 import org.thoughtcrime.securesms.window.isSplitPane
-import org.thoughtcrime.securesms.window.rememberThreePaneScaffoldNavigatorDelegate
 import org.whispersystems.signalservice.api.websocket.WebSocketConnectionState
 
 class MainActivity : PassphraseRequiredActivity(), VoiceNoteMediaControllerOwner, MainNavigator.NavigatorProvider, Material3OnScrollHelperBinder, ConversationListFragment.Callback, CallLogFragment.Callback, GooglePayComponent {
@@ -735,14 +735,18 @@ class MainActivity : PassphraseRequiredActivity(), VoiceNoteMediaControllerOwner
 
   override fun onStart() {
     super.onStart()
-    EventBus.getDefault().register(this)
+    if (!EventBus.getDefault().isRegistered(this)) {
+      EventBus.getDefault().register(this)
+    }
   }
-//Test
-//  override fun onStop() {
-//    super.onStop()
-//    EventBus.getDefault().unregister(this)
-//    SplashScreenUtil.setSplashScreenThemeIfNecessary(this, SignalStore.settings.theme)
-//  }
+
+  override fun onStop() {
+    super.onStop()
+    if (EventBus.getDefault().isRegistered(this)) {
+      EventBus.getDefault().unregister(this)
+    }
+    SplashScreenUtil.setSplashScreenThemeIfNecessary(this, SignalStore.settings.getTheme())
+  }
 
   @Subscribe(threadMode = ThreadMode.MAIN)
   fun onSnoozeReminder(event: SnoozeReminderJob.SnoozeReminderEvent) {
@@ -904,12 +908,6 @@ class MainActivity : PassphraseRequiredActivity(), VoiceNoteMediaControllerOwner
       CallQualityBottomSheetFragment.create(it).show(supportFragmentManager, BottomSheetUtil.STANDARD_BOTTOM_SHEET_FRAGMENT_TAG)
     }
   }
-
-//  override fun onStop() {
-//    super.onStop()
-//    EventBus.getDefault().unregister(this)
-//    SplashScreenUtil.setSplashScreenThemeIfNecessary(this, SignalStore.settings.theme)
-//  }
 
   override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray, deviceId: Int) {
     Permissions.onRequestPermissionsResult(this, requestCode, permissions, grantResults)
