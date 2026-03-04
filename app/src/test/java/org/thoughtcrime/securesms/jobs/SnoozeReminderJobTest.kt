@@ -12,23 +12,7 @@ import org.junit.Test
 import org.thoughtcrime.securesms.jobmanager.JsonJobData
 import org.thoughtcrime.securesms.jobmanager.persistence.JobSpec
 
-/**
- * Pure unit tests for [SnoozeReminderJob].
- *
- * These tests cover only logic that requires NO singletons (SignalDatabase,
- * AppDependencies, AppForegroundObserver). Everything that requires those
- * belongs in SnoozeReminderJobIntegrationTest in src/androidTest, where
- * SignalActivityRule sets up the full Signal test infrastructure.
- *
- * Covered here:
- *  - serialize / deserialize round-trip via Factory
- *  - getFactoryKey()
- *  - isSnoozed() predicate logic (correct messageId, wrong messageId,
- *    wrong factoryKey, null data)
- *  - unsnooze() calls cancel() on the right job id
- *  - create() queue name
- *  - JobSpec helper produces valid specs for all variants
- */
+
 class SnoozeReminderJobTest {
 
   // ---------------------------------------------------------------------------
@@ -122,12 +106,7 @@ class SnoozeReminderJobTest {
   // Helper
   // ---------------------------------------------------------------------------
 
-  /**
-   * Reconstructs the predicate that SnoozeReminderJob.isSnoozed() and
-   * unsnooze() use internally when querying the JobManager. A spec matches
-   * when its factoryKey is KEY and its serialized data contains the given
-   * messageId. This is pure data logic — no singletons required.
-   */
+
   private fun buildIsSnoozedPredicate(messageId: Long): (JobSpec) -> Boolean = { spec ->
     val data = spec.serializedData
     if (spec.factoryKey != SnoozeReminderJob.KEY || data == null) {

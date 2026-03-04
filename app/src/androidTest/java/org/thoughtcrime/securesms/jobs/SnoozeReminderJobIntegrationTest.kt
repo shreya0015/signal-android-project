@@ -17,22 +17,7 @@ import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.testing.MessageTableTestHelper
 import org.thoughtcrime.securesms.testing.SignalActivityRule
 
-/**
- * Integration tests for [SnoozeReminderJob].
- *
- * Runs against the real in-memory Signal database provided by
- * [SignalActivityRule]. The job's [run] method is called directly.
- *
- * We do NOT mock AppDependencies or AppForegroundObserver here —
- * SignalActivityRule already initialises AppDependencies with a real
- * provider, and mocking its lazy-delegate properties via mockkObject
- * causes the same "Missing mocked calls" crash seen in plain unit tests.
- *
- * Notification-side-effect assertions are therefore omitted from this
- * file; they would require a custom Provider stub wired into
- * AppDependencies.init() before SignalActivityRule runs, which is
- * out of scope. DB-state assertions are the primary value here.
- */
+
 class SnoozeReminderJobIntegrationTest {
 
   @get:Rule
