@@ -25,38 +25,11 @@ import org.thoughtcrime.securesms.testing.MessageTableTestHelper
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-// =============================================================================
-// WHY THIS IS AN INSTRUMENTED TEST (androidTest/) AND NOT A ROBOLECTRIC TEST
-// =============================================================================
-// Signal uses SQLCipher (net.zetetic:android-database-sqlcipher) for its
-// database.  SQLCipher is a C native library loaded via JNI.  Robolectric
-// runs on a plain JVM with no Android device, so the native `.so` is never
-// loaded and every attempt to open the database throws:
-//
-//   UnsatisfiedLinkError: SQLiteConnection.nativeOpen
-//
-// Instrumented tests run on a real emulator or device where the native
-// library is part of the APK and loads correctly.
-//
-// FILE LOCATION:
-//   app/src/androidTest/java/org/thoughtcrime/securesms/conversation/
-//       StarMessageIntegrationTest.kt
-//
-// RUN COMMAND:
-//   ./gradlew :app:connectedDebugAndroidTest \
-//       -Pandroid.testInstrumentationRunnerArguments.class=\
-//       org.thoughtcrime.securesms.conversation.StarMessageIntegrationTest
-// =============================================================================
 
 @RunWith(AndroidJUnit4::class)
 class StarMessageIntegrationTest {
 
-  // -------------------------------------------------------------------------
-  // SignalDatabaseRule spins up a fresh in-process SignalDatabase backed by
-  // a real (encrypted) SQLite file in the test app's private directory,
-  // then tears it down after each test.
-  // See SignalDatabaseRule.kt for its implementation.
-  // -------------------------------------------------------------------------
+
   @get:Rule
   val dbRule = SignalDatabaseRule(deleteAllThreadsOnEachRun = true)
 
@@ -78,9 +51,6 @@ class StarMessageIntegrationTest {
     // SignalDatabaseRule.after() handles all cleanup
   }
 
-  // -------------------------------------------------------------------------
-  // TEST 1 — STAR_MESSAGE persists starred = 1 to DB
-  // -------------------------------------------------------------------------
 
   @Test
   fun starMessage_setsStarredColumnToTrue() {
@@ -108,9 +78,6 @@ class StarMessageIntegrationTest {
     )
   }
 
-  // -------------------------------------------------------------------------
-  // TEST 2 — UNSTAR_MESSAGE reverses the flag back to 0
-  // -------------------------------------------------------------------------
 
   @Test
   fun unstarMessage_setsStarredColumnBackToFalse() {
@@ -135,9 +102,6 @@ class StarMessageIntegrationTest {
     )
   }
 
-  // -------------------------------------------------------------------------
-  // TEST 3 — Starring one message does not affect its siblings
-  // -------------------------------------------------------------------------
 
   @Test
   fun starMessage_doesNotAffectOtherMessagesInSameThread() {
@@ -164,17 +128,8 @@ class StarMessageIntegrationTest {
     )
   }
 
-  // -------------------------------------------------------------------------
-  // TEST 4 — Overlay dispatches STAR_MESSAGE to its listener
-  // -------------------------------------------------------------------------
 
-  /**
-   * Verifies that ConversationReactionOverlay fires Action.STAR_MESSAGE when
-   * the star item is tapped.
-   *
-   * PREREQUISITE: Add the @VisibleForTesting bridge to
-   * ConversationReactionOverlay.java (see instructions at end of file).
-   */
+
   @Test
   fun overlayStarItem_dispatchesStarMessageActionToListener() {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -202,20 +157,8 @@ class StarMessageIntegrationTest {
     )
   }
 
-  // -------------------------------------------------------------------------
-  // TEST 5 — Full production path: action → DB persisted correctly
-  // -------------------------------------------------------------------------
 
-  /**
-   * Mirrors the exact production call chain from ConversationFragment:
-   *   onActionSelected(STAR_MESSAGE)
-   *     → handleStarred(record, true)              [ConversationFragment ~line 15614]
-   *     → SignalDatabase.messages.setStarred(id, true)
-   *     → adapter.notifyItemChanged(position)       [UI only — not asserted here]
-   *
-   * We assert the DB half. The adapter notification is a UI concern covered
-   * by Espresso tests.
-   */
+
   @Test
   fun fullStarFlow_persistsToDatabase() {
     val messageId = MessageTableTestHelper.insertIncomingTextMessage(
@@ -234,35 +177,3 @@ class StarMessageIntegrationTest {
   }
 }
 
-// =============================================================================
-// REQUIRED ONE-TIME CODE CHANGES
-// =============================================================================
-//
-// ── 1. Add to ConversationReactionOverlay.java ────────────────────────────
-//
-//   import androidx.annotation.VisibleForTesting;
-//
-//   @VisibleForTesting
-//   public void simulateActionClick(@NonNull Action action) {
-//     handleActionItemClicked(action);
-//   }
-//
-//
-// ── 2. Gradle dependencies (app/build.gradle) ─────────────────────────────
-//
-//   androidTestImplementation "androidx.test.ext:junit:1.1.5"
-//   androidTestImplementation "androidx.test:runner:1.5.2"
-//   androidTestImplementation "androidx.test:rules:1.5.0"
-//   androidTestImplementation "androidx.test:core:1.5.0"
-//
-//   Also ensure your defaultConfig block has:
-//     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-//
-//
-// ── 3. Run on an emulator or connected device ─────────────────────────────
-//
-//   ./gradlew :app:connectedDebugAndroidTest \
-//     -Pandroid.testInstrumentationRunnerArguments.class=\
-//     org.thoughtcrime.securesms.conversation.StarMessageIntegrationTest
-//
-// =============================================================================
