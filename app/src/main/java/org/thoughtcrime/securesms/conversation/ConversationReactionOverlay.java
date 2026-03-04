@@ -654,11 +654,12 @@ public final class ConversationReactionOverlay extends FrameLayout {
   }
 
   private @NonNull List<ActionItem> getMenuActionItems(@NonNull ConversationMessage conversationMessage) {
+    //Will check the job manager to see if this specific message already has an active snooze reminder scheduled
     boolean isSnoozed = SnoozeReminderJob.isSnoozed(conversationMessage.getMessageRecord().getId());
     MenuState menuState = MenuState.getMenuState(conversationRecipient, conversationMessage.getMultiselectCollection().toSet(), false, isNonAdminInAnnouncementGroup, canEditGroupInfo, isSnoozed);
 
     List<ActionItem> items = new ArrayList<>();
-
+    //Will generate the menu state for the reaction overlay, passes isSnoozed so the menu can decide whether to show the remind me option.
     if (menuState.shouldShowReplyAction()) {
       items.add(new ActionItem(R.drawable.symbol_reply_24, getResources().getString(R.string.conversation_selection__menu_reply), () -> handleActionItemClicked(Action.REPLY)));
     }

@@ -103,10 +103,11 @@ public final class MenuState {
     return unpinMessage;
   }
 
+  //Will return true if the remind me action should be visible in the message selection menu.
   public boolean shouldShowRemindMe() {
     return remindMe;
   }
-
+  //Will return true if there is currently an active snooze reminder set for this message. Used to toggle the UI between Remind me and cancel.
   public boolean isSnoozed() {
     return isSnoozed;
   }
@@ -374,12 +375,12 @@ public final class MenuState {
       this.unpinMessage = unpinMessage;
       return this;
     }
-
+    //Sets whether remind me option should be shown
     @NonNull Builder shouldShowRemindMe(boolean remindMe) {
       this.remindMe = remindMe;
       return this;
     }
-
+    //Sets the current snooze state of the message
     @NonNull Builder isSnoozed(boolean isSnoozed) {
       this.isSnoozed = isSnoozed;
       return this;

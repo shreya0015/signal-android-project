@@ -735,6 +735,8 @@ class MainActivity : PassphraseRequiredActivity(), VoiceNoteMediaControllerOwner
 
   override fun onStart() {
     super.onStart()
+    //Register this activity as a listener for global app events (EventBus).
+    //This allows the activity to react to Snooze reminders even if the user is not in a chat.
     if (!EventBus.getDefault().isRegistered(this)) {
       EventBus.getDefault().register(this)
     }
@@ -747,12 +749,14 @@ class MainActivity : PassphraseRequiredActivity(), VoiceNoteMediaControllerOwner
     }
     SplashScreenUtil.setSplashScreenThemeIfNecessary(this, SignalStore.settings.getTheme())
   }
-
+  //Listens for completed SnoozeReminderJobs. When a reminder triggers, this displays a snackbar notification at the bottom the screen.
+  //It will show who sent the original message, and clicking view will navigate the user directly into that specific conversation thread.
   @Subscribe(threadMode = ThreadMode.MAIN)
   fun onSnoozeReminder(event: SnoozeReminderJob.SnoozeReminderEvent) {
+    //Look up the message record to identify the sender
     val messageRecord = SignalDatabase.messages.getMessageRecordOrNull(event.messageId) ?: return
     val recipient = Recipient.resolved(messageRecord.fromRecipient.id)
-    
+    //Display a global reminder snackbar/alert
     Snackbar.make(findViewById(android.R.id.content), "Reminder: ${recipient.getDisplayName(this)}", Snackbar.LENGTH_LONG)
       .setAction("View") {
         val intent = ConversationIntents.createBuilderSync(this, recipient.id, event.threadId)

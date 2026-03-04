@@ -19,6 +19,7 @@ import org.thoughtcrime.securesms.jobmanager.JsonJobData
 import org.thoughtcrime.securesms.notifications.v2.ConversationId
 import org.thoughtcrime.securesms.util.AppForegroundObserver
 
+//Responsible for waking up a snoozed message, when run it will mark the message as unread in the database. Then increment the thread undread count and then trigger a notification IF the app is in the background.
 class SnoozeReminderJob(
     private val messageId: Long,
     parameters: Parameters
@@ -38,7 +39,7 @@ class SnoozeReminderJob(
 
         Log.i(TAG, "Running snooze reminder for message $messageId")
 
-
+        // Mark the message as unread and update timestamps to bring it to the top/notify
         SignalDatabase.writableDatabase.withinTransaction { db ->
             db.update(MessageTable.TABLE_NAME)
                 .values(
@@ -60,13 +61,13 @@ class SnoozeReminderJob(
             SignalDatabase.threads.update(messageRecord.threadId, true)
         }
 
-
+        // Notify observers that the database changed
         AppDependencies.databaseObserver.notifyMessageUpdateObservers(MessageId(messageId))
 
-
+        // Post an event for the UI (MainActivity/ConversationFragment) to show a snackbar if the app is open
         EventBus.getDefault().post(SnoozeReminderEvent(messageId, messageRecord.threadId))
 
-
+        // If the app is in the background, show a system notification
         if (!AppForegroundObserver.isForegrounded()) {
             val conversationId = ConversationId.fromMessageRecord(messageRecord)
             AppDependencies.messageNotifier.addStickyThread(conversationId, now - 1000)
@@ -80,6 +81,7 @@ class SnoozeReminderJob(
         Log.w(TAG, "Snooze reminder job failed for message $messageId")
     }
 
+    //Event published via EventBus when a snooze reminder expires.
     class SnoozeReminderEvent(val messageId: Long, val threadId: Long)
 
     companion object {
@@ -87,6 +89,7 @@ class SnoozeReminderJob(
         const val KEY_MESSAGE_ID = "message_id"
         const val KEY = "SnoozeReminderJob"
 
+        //Will schedule a new snooze reminder
         @JvmStatic
         fun create(messageId: Long, delay: Long): SnoozeReminderJob {
             return SnoozeReminderJob(
@@ -99,6 +102,7 @@ class SnoozeReminderJob(
             )
         }
 
+        //Checks if there is an active snooze reminder for the given message.
         @JvmStatic
         @WorkerThread
         fun isSnoozed(messageId: Long): Boolean {
@@ -112,6 +116,7 @@ class SnoozeReminderJob(
             }.isNotEmpty()
         }
 
+        //Cancels any active snooze reminders for the given message.
         @JvmStatic
         @WorkerThread
         fun unsnooze(messageId: Long) {

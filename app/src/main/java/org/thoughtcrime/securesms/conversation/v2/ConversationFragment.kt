@@ -1742,7 +1742,7 @@ class ConversationFragment :
       }
     }
   }
-
+  //Displays a dialog allowing the user to select a duration in hours and mins, for the amount of time they want to be reminded about the specific message
   private fun showSnoozePicker(conversationMessage: ConversationMessage) {
     val view = layoutInflater.inflate(R.layout.snooze_duration_picker, null)
     val hoursPicker: NumberPicker = view.findViewById(R.id.hours_picker)
@@ -1760,6 +1760,7 @@ class ConversationFragment :
         val totalMinutes = (hoursPicker.value * 60) + minutesPicker.value
         if (totalMinutes > 0) {
           val delayMillis = TimeUnit.MINUTES.toMillis(totalMinutes.toLong())
+          //Create and enqueue a background job to trigger the reminder
           val job = SnoozeReminderJob.create(conversationMessage.messageRecord.id, delayMillis)
           AppDependencies.jobManager.add(job)
           Snackbar.make(requireView(), "Reminder set for $totalMinutes minutes", Snackbar.LENGTH_SHORT).show()
@@ -1770,9 +1771,10 @@ class ConversationFragment :
       }
       .show()
   }
-
+  //Called when SnoozeReminderJob is completed. If the reminder belongs to the current conversation thread, show a snackbar/alert allowing the user to jump to the message.
   @Subscribe(threadMode = ThreadMode.MAIN)
   fun onSnoozeReminder(event: SnoozeReminderJob.SnoozeReminderEvent) {
+    //Only show the alert/snackbar if the user is still in the relevant chat (Essentially a listener for the reminder/notification if in the same chat)
     if (event.threadId == args.threadId) {
       val snackbar = Snackbar.make(requireView(), "Snooze reminder", Snackbar.LENGTH_LONG)
       snackbar.setAction("View") {
@@ -1783,7 +1785,7 @@ class ConversationFragment :
       snackbar.show()
     }
   }
-
+//Entry point for the remind me action, it will check if a reminder exists, if so it will cancel it otherwise it will open up the time picker.
   private fun handleRemindMe(conversationMessage: ConversationMessage) {
     SignalExecutors.BOUNDED.execute {
       val isSnoozed = SnoozeReminderJob.isSnoozed(conversationMessage.messageRecord.id)
@@ -1794,6 +1796,7 @@ class ConversationFragment :
           }
           Snackbar.make(requireView(), "Reminder cancelled", Snackbar.LENGTH_SHORT).show()
         } else {
+          //Toggle on the duration picker
           showSnoozePicker(conversationMessage)
         }
       }
