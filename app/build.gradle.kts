@@ -665,6 +665,11 @@ dependencies {
   androidTestImplementation(testLibs.assertk)
   androidTestImplementation(testLibs.mockk.android)
   androidTestImplementation(testLibs.diff.utils)
+  androidTestImplementation(testLibs.androidx.test.ext.junit)
+  androidTestImplementation(testLibs.androidx.test.runner)
+  androidTestImplementation(testLibs.androidx.test.core)
+
+
 
   androidTestUtil(testLibs.androidx.test.orchestrator)
 }
